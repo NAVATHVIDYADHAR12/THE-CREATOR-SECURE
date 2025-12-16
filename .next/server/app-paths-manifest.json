@@ -2,8 +2,6 @@
   "/meetup-marketplace/page": "app/meetup-marketplace/page.js",
   "/page": "app/page.js",
   "/events/page": "app/events/page.js",
-  "/meetup-marketplace/startup/page": "app/meetup-marketplace/startup/page.js",
   "/meetup-marketplace/mentor/page": "app/meetup-marketplace/mentor/page.js",
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/profile/page": "app/profile/page.js"
 }
