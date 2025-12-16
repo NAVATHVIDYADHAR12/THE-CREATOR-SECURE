@@ -1,0 +1,27 @@
+# Main Features
+
+## 1. EventOps (Event Management)
+- **Event Creation**: Comprehensive builder for physical/virtual events.
+- **Registration**: Custom forms, capacity management.
+- **Ticketing**: QR code generation (Signed JWT).
+- **Check-in**: Offline-capable verification app.
+
+## 2. Payments & Monetization
+- **Split Payments**: Automated revenue sharing between Platform and Organizer via Razorpay.
+- **Token System**: Credits for premium AI features.
+- **Marketplace Payments**: Secure transactions for buying/selling projects.
+
+## 3. AI Agent & Orchestration
+- **Q&A Assistant**: RAG-based bot for event queries.
+- **Verification Fallback**: Fuzzy matching for manual check-ins.
+- **Content Generation**: Resume builder, LinkedIn posts, GitHub automation.
+
+## 4. Certificate Automation
+- **Template Engine**: Custom designs with merge fields.
+- **Batch Generation**: High-performance PDF generation.
+- **Auto-Delivery**: Email and dashboard distribution.
+
+## 5. Security
+- **Data Encryption**: PII encrypted at rest.
+- **Audit Logs**: Immutable logs for all critical actions.
+- **Role-Based Access**: Strict separation of Student, Organizer, and Admin capabilities.

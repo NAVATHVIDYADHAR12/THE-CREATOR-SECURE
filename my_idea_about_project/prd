@@ -1,0 +1,422 @@
+📘 ConnectSphere – Final Comprehensive Product Requirements Document (PRD)
+
+Project Name: ConnectSphere – AI-Powered Event & Hackathon Automation Suite
+Version: 1.0 (Final Consensus)
+Target Audience: Engineering (Antigravity Agent), Product Management, UI/UX Design
+Date: December 4, 2025
+
+1. Product Vision and Core Value Proposition
+
+The vision for ConnectSphere is to establish the leading AI-powered ecosystem for student innovation and event management in educational institutions.
+
+Core Value: To completely eliminate manual overhead (registration, verification, certificate distribution, payment tracking) for organizers and colleges using an integrated AI EventOps™ suite, while simultaneously providing students with an affordable, centralized platform for skill development, team building, and mentorship.
+
+Key Deliverable: A scalable, microservices-based platform that processes the entire event lifecycle: Registration → Payment → Secure QR Pass → Offline Verification → Automated Certificate Delivery.
+
+2. Global Design & Technical Constraints
+
+Aspect
+
+Specification
+
+Note
+
+Design Theme
+
+Neon Tech Gradient (Electric Blue → Purple → Cyan)
+
+Figma Tokens Required. Ensure accessibility contrast ratios are met despite the dark/neon theme.
+
+Spacing Unit
+
+8px (Base)
+
+All padding, margins, and component heights must use 8px multiples.
+
+Front-end Stack
+
+React / Next.js, TailwindCSS
+
+Must be fully responsive (Mobile-First approach).
+
+Back-end Stack
+
+Node.js (NestJS or Express), Microservices Architecture.
+
+Separate microservices for Payment, QR/Verification, and AI.
+
+Database
+
+PostgreSQL (for Payment/Audit Logs), MongoDB (for Event/User Data), Redis (for Caching/Queues).
+
+Mandatory: Audit logs must be immutable and stored in a relational DB.
+
+State Management
+
+Global state (e.g., Auth, Profile) via Zustand or React Context.
+
+Local component state via useState/useReducer.
+
+3. System Modules and Implementation Details
+
+3.1 Authentication & User Management (Auth Microservice)
+
+Responsibility
+
+Implementation Details
+
+Data Model (Key Fields)
+
+User Roles
+
+Student, Organizer (Event Manager), Mentor, College Admin, Platform Admin.
+
+user_id (PK), name, email, phone, role, college_id, is_verified (bool), profile_data (JSONB).
+
+Authentication
+
+Phone OTP (Primary), Google/LinkedIn/GitHub OAuth. JWT for session management, Refresh Tokens for persistence.
+
+auth_token, refresh_token, otp_logs.
+
+Profile
+
+Collects skills, interests, year, college, and portfolio links. Stores bank details (securely via Payment Gateway token) for Organizers/Mentors.
+
+bank_token, kyc_status, skills[], interests[].
+
+3.2 Event Management (EventOps Microservice)
+
+Responsibility
+
+Implementation Details
+
+Data Model (Key Fields)
+
+Event CRUD
+
+Organizer/Admin creates events (Name, Dates, Venue, Rules, Sessions). Must support Draft/Published/Archived states.
+
+event_id (PK), organizer_id (FK), name, venue, sessions[], fee_config (JSONB), status.
+
+Registration
+
+Stores registration records. Enforces capacity limits. Unique constraint on user_id + event_id.
+
+registration_id (PK), event_id (FK), user_id (FK), payment_status, pass_id (FK).
+
+AI EventOps Toggle
+
+A dedicated toggle in the Event Builder UI to enable AI support (Q&A, scheduling, design).
+
+ai_eventops_enabled (bool), offline_bundle_enabled (bool).
+
+Team Management
+
+Team formation workflow (Creator creates, invites members). Enforce max team size.
+
+team_id, event_id, members[], max_size, status (forming/confirmed).
+
+3.3 Payment & Marketplace (Payment Microservice)
+
+Responsibility
+
+Implementation Details
+
+Data Model (Key Fields)
+
+Gateway Integration
+
+Mandatory: Razorpay Connect (or equivalent for split payments). Integration must handle orders, captures, and webhooks.
+
+order_id (PK), payment_id, amount, status, gateway_order_id.
+
+Split Payouts
+
+Platform fee (default 10%) is auto-deducted on capture. Remaining amount is routed to the Organizer's linked sub-account (via Connect API).
+
+split_data: {platform_fee, organizer_amount, payout_status}.
+
+Webhook Handler
+
+Idempotency is CRITICAL. Must verify webhook signature (HMAC-SHA256) and process events (e.g., payment.captured) in an isolated queue.
+
+Process Flow: Webhook Ingest → Verify Signature → Queue PASS_GENERATE job.
+
+Token Purchase
+
+Separate payment flow for buying AI Token Packs (₹20, ₹50, ₹100).
+
+token_transaction_id, user_id, token_count, purchase_price.
+
+3.4 Dynamic QR & Verification (QR Microservice)
+
+Responsibility
+
+Implementation Details
+
+Data Model (Key Fields)
+
+QR Generation
+
+Triggered immediately by successful payment webhook. Generates a QR image and embeds it into a PDF pass template.
+
+pass_id (PK), registration_id (FK), qr_payload (encrypted JWT), pdf_url, issued_at.
+
+QR Payload
+
+Must be a signed, encrypted JWT (JWE) containing only essential, non-PII data: {pass_id, event_id, user_id, paid: true, expires, signature}.
+
+Security: Use HMAC-SHA256 for signature validity check.
+
+Online Verification
+
+Gate App calls POST /api/passes/verify with the scanned JWT. Backend checks signature, expiry, registration status, and returns decision.
+
+verification_logs: {pass_id, verifier_id, result, timestamp, connection_type}.
+
+Offline Verification
+
+Mandatory: GET /api/offline-bundle/{event_id} downloads a small, encrypted bundle containing hashed pass_id lists and minimal metadata. Gate App performs local signature verification before marking temporary attendance.
+
+bundle_id, bundle_hash, expiry_time, size_bytes. Logs must sync back when connectivity is restored.
+
+3.5 Certificate Automation (Certificate Microservice)
+
+Responsibility
+
+Implementation Details
+
+Data Model (Key Fields)
+
+Template Engine
+
+Organizer selects from a gallery or uploads a custom template. Template defines merge fields ([[NAME]], [[EVENT_TITLE]], [[ROLE]]).
+
+template_id, organizer_id, template_html (or similar rendering format), merge_fields[].
+
+Batch Generation
+
+Triggered by Organizer (after results publish) or scheduled. Uses an engine (e.g., Puppeteer, Canvas API) to generate high-resolution PDF/PNG files.
+
+Queueing: Must use a message queue (Redis/SQS) for batch jobs to prevent timeouts.
+
+Delivery
+
+Certificates are emailed to participants and attached to their Student Profile Dashboard.
+
+certificate_id (PK), user_id, event_id, pdf_url (S3 link), status (generated/sent/claimed).
+
+3.6 AI Agent & Orchestration Layer (AI Microservice)
+
+Responsibility
+
+Implementation Details
+
+Data Model (Key Fields)
+
+Q&A/Assistant
+
+LLM agent (Gemini 2.5 Flash) handles event-specific queries (POST /ai/query). MUST access event data (RAG) for accurate answers.
+
+ai_conversations, token_consumption (tracks usage).
+
+Verification Logic
+
+Handles manual verification input (Name/Phone) when QR fails. Uses fuzzy matching and verification API to pull record.
+
+verification_logs.
+
+Token Accounting
+
+Manages student token balance. Token deducted before executing premium AI actions (e.g., Resume generation).
+
+user_token_balance, token_transaction_log.
+
+Premium Tools
+
+Resume Writer (ATS compliant), LinkedIn Post Generator, GitHub Automation Planner.
+
+Mandatory: These actions require token payment.
+
+4. Detailed Workflows (Antigravity Agent Sequence)
+
+Flow A: Student Registration & Pass Issuance (Payment-First)
+
+Student Action: Clicks "Register" on Event Detail Page.
+
+Client: Calls POST /api/events/{id}/register.
+
+Event MS: Creates Registration record (payment_status: pending).
+
+Payment MS: Calls Razorpay Orders API to create an order, specifying the Split Payout logic. Returns order_id and checkout token.
+
+Student Action: Completes payment via Razorpay UI.
+
+Razorpay: Sends payment.captured Webhook to POST /api/payment/webhook.
+
+Payment MS (Webhook Handler): Verifies HMAC Signature. Finds Order_ID. Updates Registration record to payment_status: paid. Logs payout schedule.
+
+Payment MS: Enqueues job to QR Microservice: JOB: PASS_GENERATE(order_id, user_id).
+
+QR MS: Generates JWT QR Payload (signed token). Generates PDF Pass. Stores PDF on S3.
+
+QR MS: Sends final pass link via Email/Push notification.
+
+Final State: Student profile displays Pass with QR.
+
+Flow B: Gate Verification (Offline Capable)
+
+Pre-Event (Organizer): Organizer uses Admin Panel to call POST /api/events/{id}/generate-offline-bundle.
+
+QR MS: Generates encrypted, hashed bundle of all paid pass_ids. Bundle is downloaded by Gate Coordinator's App.
+
+Event Time (Coordinator Action - Gate App): Scans QR code.
+
+Gate App (Local):
+a. IF ONLINE: Calls POST /api/passes/verify (Flow C).
+b. IF OFFLINE: Uses local Offline Bundle. Verifies JWT signature locally using the shared secret key. Finds matching hashed pass_id in bundle.
+
+Gate App (Decision): Displays VERIFIED (GREEN) or NOT FOUND (RED).
+
+Gate App (Action): Coordinator taps [Mark Attendance]. Log is created locally.
+
+Post-Event (Sync): When connection restores, the Gate App syncs local attendance logs (POST /api/verify/sync-logs).
+
+Flow C: Certificate Delivery
+
+Organizer Action: In Admin Panel, approves results and schedules delivery (e.g., 9:00 AM tomorrow). Calls POST /api/certificate/generate-batch.
+
+Certificate MS: Enqueues batch job.
+
+Worker: Reads template, fetches participant data (name, role, rank), and uses rendering engine to generate individual PDFs.
+
+Certificate MS: Stores PDFs on S3. Updates Certificate status to generated.
+
+Notification Service: Dispatches bulk emails and push notifications to students containing the download link/PDF attachment.
+
+Final State: Student profile displays Certificate ID and download link.
+
+5. UI/UX Design Specifications (Figma-Ready)
+
+A. Organizer Dashboard – Event Builder
+
+Component/Feature
+
+Design Specification
+
+Interaction/Behavior
+
+Layout
+
+Multi-step form (Stepper: Details → Sessions → Tickets → Payments → Publish) with a persistent sidebar.
+
+Stepper auto-advances on successful save of the current step.
+
+Payments Step
+
+Add Bank Modal: Collects account number, IFSC, PAN. Calls Razorpay Connect API immediately.
+
+Shows "Verification Pending" status until Razorpay confirms sub-account status.
+
+Pass/QR Preview
+
+Live, interactive preview of the generated QR pass PDF.
+
+Updates in real-time as Organizer selects different templates or customizes fields.
+
+Toggles
+
+Enable AI EventOps, Offline Bundle Enabled (with a "Generate Bundle Now" button).
+
+Offline bundle generation must be queued and notify organizer upon completion.
+
+B. Gate Verify App (Coordinator Mobile UI)
+
+Component/Feature
+
+Design Specification
+
+Interaction/Behavior
+
+Main Input
+
+Large, prominent button: [Scan QR]. Secondary input field: [Search by Name/Phone/Email].
+
+Scanning opens native camera. Searching uses fuzzy-matching AI Agent API.
+
+Status Result
+
+Full-Screen Card: Verified (Electric Green Background), Not Found (Neon Red Background), Payment Pending (Orange Glow).
+
+Decision must appear in <4 seconds (online) or <1 second (offline).
+
+Action Buttons
+
+[Mark Attendance] (Primary), [Send Welcome Message], [Resend Ticket].
+
+Attendance button is disabled until a "VERIFIED" status is displayed.
+
+Offline Indicator
+
+Persistent, subtle banner at the top showing "Offline Mode - Using Cached Bundle".
+
+Displays sync status (e.g., "12 logs pending sync") when connection is restored.
+
+6. Security and Compliance Requirements
+
+QR Token Security: All QR codes must use signed JWTs (HMAC-SHA256). Forgery attempts must log an immediate security alert and return INVALID SIGNATURE status.
+
+Payment Security: Never store raw card details. Ensure the Razorpay Webhook signature is validated on every single transaction to prevent fraud and manipulation.
+
+PII Encryption: All Personally Identifiable Information (PII) like phone numbers and KYC data must be encrypted at rest (AES-256).
+
+Audit Logs: Critical actions (payment confirmation, pass generation, verification log, payout initiation) must be recorded immutably with user ID, timestamp, and action details for a minimum of 2 years.
+
+7. KPIs and Success Metrics
+
+KPI
+
+Target
+
+Measurement Method
+
+Verification Accuracy
+
+99.99%
+
+Audit log comparison (online vs. offline logs).
+
+Avg Queue Time (Verification)
+
+< 5 seconds
+
+Log time difference between scan_start and decision_return.
+
+Pass Issuance Latency
+
+< 10 seconds
+
+Time from payment.captured webhook receipt to email_dispatched log.
+
+Registration Success Rate
+
+> 98%
+
+Count of successful payments vs. initiated orders.
+
+AI Token Usage
+
+5,000 transactions/month
+
+Count of token_consumption logs.
+
+8. Development Notes for Antigravity Agent
+
+Use of Canvas Variables: The variables __app_id, __firebase_config, and __initial_auth_token are mandatory for deployment.
+
+No Blocking I/O: All pass generation, email sending, and certificate creation must use asynchronous queues (Redis/SQS) and never block the main API thread.
+
+Microservice Independence: Design the QR, Payment, and AI services to communicate primarily through authenticated API calls or message queues, ensuring independent scaling and failure isolation.
+
+Initial DB Schema: Prioritize the Event, Registration, and Pass tables for Phase 1 MVP development.

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "j1",
+    "name": "Aarav Patel",
+    "role": "Aspiring Web Dev",
+    "college": "IIT Bombay",
+    "year": "1st Year",
+    "stream": "CSE",
+    "degree": "B.Tech",
+    "rating": 4.5,
+    "reviewsCount": 5,
+    "skills": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "bio": "Looking for guidance in Web Development. Eager to learn React.",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Aarav",
+    "isFollowed": true
+  },
+  {
+    "id": "j2",
+    "name": "Isha Singh",
+    "role": "Data Science Enthusiast",
+    "college": "NIT Trichy",
+    "year": "2nd Year",
+    "stream": "ECE",
+    "degree": "B.Tech",
+    "rating": 4.8,
+    "reviewsCount": 12,
+    "skills": [
+      "Python",
+      "Pandas",
+      "Stats"
+    ],
+    "bio": "Love data! Need help with advanced Machine Learning concepts.",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Isha",
+    "isFollowed": true
+  },
+  {
+    "id": "j3",
+    "name": "Rohan Kumar",
+    "role": "Competitive Coder",
+    "college": "BITS Pilani",
+    "year": "1st Year",
+    "stream": "CSE",
+    "degree": "B.Tech",
+    "rating": 4.7,
+    "reviewsCount": 8,
+    "skills": [
+      "C++",
+      "Algorithms",
+      "DS"
+    ],
+    "bio": "Grinding LeetCode daily. Looking for a CP mentor.",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Rohan",
+    "isFollowed": false
+  },
+  {
+    "id": "j4",
+    "name": "Ananya Gupta",
+    "role": "UI/UX Beginner",
+    "college": "NIFT Delhi",
+    "year": "2nd Year",
+    "stream": "Design",
+    "degree": "B.Des",
+    "rating": 4.9,
+    "reviewsCount": 15,
+    "skills": [
+      "Figma",
+      "Sketch",
+      "Color Theory"
+    ],
+    "bio": "Want to move into Product Design. Need portfolio reviews.",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Ananya",
+    "isFollowed": false
+  },
+  {
+    "id": "j5",
+    "name": "Karthik R",
+    "role": "Robotics Student",
+    "college": "IIT Madras",
+    "year": "1st Year",
+    "stream": "Mechanical",
+    "degree": "B.Tech",
+    "rating": 4.6,
+    "reviewsCount": 6,
+    "skills": [
+      "Arduino",
+      "ROS",
+      "Python"
+    ],
+    "bio": "Building bots! Looking for seniors in Robotics club.",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Karthik",
+    "isFollowed": false
+  }
+]

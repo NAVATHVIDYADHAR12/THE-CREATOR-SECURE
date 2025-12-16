@@ -1,0 +1,18 @@
+[
+  {
+    "_id": "96d9189d-ce5e-4aa1-9178-551e5f33e63a",
+    "name": "Safe Port User",
+    "email": "safe@example.com",
+    "password": "$2b$10$mojmfIr4KDfaFVbRAMk8oONELrygBA2fPwddt.kuIK933Fr6ncRRm",
+    "role": "student",
+    "createdAt": "2025-12-10T11:54:10.703Z"
+  },
+  {
+    "_id": "d1c71503-da29-4cbc-acbf-35fa08fbf384",
+    "name": "vidyadhar",
+    "email": "vidyadharnavath989@gmail.com",
+    "password": "$2b$10$CSXdIhOsEUONE0CnzJD11OjC0C9iYwsVPBoxiyYd/BcXWQsSjYB3C",
+    "role": "student",
+    "createdAt": "2025-12-15T00:24:28.881Z"
+  }
+]

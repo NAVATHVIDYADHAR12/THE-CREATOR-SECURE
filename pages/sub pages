@@ -1,0 +1,24 @@
+# Sub-Pages & Components
+
+## Student Dashboard Sub-pages
+- **Profile Edit**: Form to update profile details.
+- **Resume Builder**: AI-powered resume creation tool.
+- **Ticket Detail**: Full-screen view of QR code and event details.
+- **Certificate View**: Preview of the certificate.
+
+## Organizer Dashboard Sub-pages
+- **Event Analytics**: Detailed charts on registration and revenue.
+- **Check-in Live Feed**: Real-time view of attendees checking in.
+- **Offline Bundle Manager**: Generate and download offline verification bundles.
+
+## Marketplace Sub-pages
+- **Project Detail**: Detailed view of a project/note for sale.
+- **Mentor Profile**: Public profile of a mentor with reviews and booking options.
+- **Checkout**: Payment page for events or marketplace items.
+
+## Common Components
+- **Navbar**: Main navigation.
+- **Sidebar**: Dashboard navigation.
+- **Footer**: Links and copyright.
+- **Notification Center**: Alerts and messages.
+- **AI Chat Widget**: Floating assistant for Q&A and help.

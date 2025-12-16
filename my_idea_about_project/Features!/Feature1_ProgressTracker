@@ -1,0 +1,15 @@
+# Feature: Progress Tracker & AI Memory
+
+## Overview
+A "Daily Activity Memory Assistant" that tracks student learning progress, tasks, and goals. It acts as a personal second brain.
+
+## Key Capabilities
+1.  **Activity Tracking**: Logs daily learning activities (e.g., "Learned React Hooks", "Solved 2 LeetCode problems").
+2.  **Goal Setting**: Allows students to set daily/weekly/monthly goals.
+3.  **AI Reminders**: "Remind me what I planned yesterday" feature. The AI recalls past plans and prompts the user.
+4.  **Progress Visualization**: Charts and graphs showing consistency and skill growth.
+5.  **Smart Suggestions**: AI suggests next steps based on current progress (e.g., "You finished HTML, start CSS").
+
+## Integration
+- Integrated into the **Student Dashboard**.
+- Accessible via the **AI Chat Widget**.

@@ -1,0 +1,227 @@
+🌐 ConnectSphere - Final System Architecture (Microservices)
+
+This document outlines the final, production-ready architecture for ConnectSphere, detailing the structure, technology stack, data flow, and inter-service dependencies. The design follows a highly decoupled Microservices pattern to ensure scalability, resilience, and independent deployment cycles for the Antigravity Agent.
+
+1. Architecture Layers Overview
+
+Layer
+
+Components
+
+Core Technologies
+
+Purpose & Responsibility
+
+I. Presentation
+
+Web Dashboard (Student/Organizer), Gate Verify App (Coordinator PWA)
+
+React, Next.js, TailwindCSS
+
+User interaction, responsive UI, QR scanning, offline caching of verification bundles.
+
+II. Edge & Security
+
+API Gateway (e.g., NGINX/Cloud Load Balancer)
+
+Node.js (Middleware)
+
+Authentication verification, rate limiting, request routing, defense against DDoS/bots.
+
+III. Backend Microservices
+
+Auth, EventOps, Payment, QR/Verification, AI Agent, Certificate
+
+Node.js (NestJS/Express), Docker/Kubernetes
+
+Core business logic, data persistence, external API integration.
+
+IV. Data & Storage
+
+Primary DB, Audit DB, Caching, File Storage
+
+PostgreSQL, MongoDB, Redis, S3/Cloud Storage
+
+High-performance, secure, and immutable storage for all system data and assets.
+
+V. External Integrations
+
+Payments & AI
+
+Razorpay Connect API, Gemini 2.5 Flash API, SMTP Service
+
+Critical third-party services for monetization and intelligent functionality.
+
+2. Microservices Detail (Layer III)
+
+All services communicate primarily via Internal REST APIs (authenticated by JWT) and Asynchronous Message Queues (Redis Pub/Sub or similar).
+
+Microservice
+
+Primary Responsibilities
+
+Dependencies
+
+Data Flow
+
+Auth
+
+User identity, registration, session management (JWT), role-based access control (RBAC).
+
+MongoDB (User data)
+
+Receives login requests, issues JWTs for all internal communication.
+
+EventOps
+
+Event CRUD, registration management, capacity limits, public event discovery.
+
+MongoDB (Event/Registration data)
+
+Notifies Payment MS upon new registration intent.
+
+Payment
+
+Order creation, Razorpay Connect split payouts, webhook signature verification.
+
+PostgreSQL (Audit/Transaction data), Razorpay API
+
+Receives webhooks from Razorpay, sends completion jobs to QR MS.
+
+QR/Verification
+
+QR payload generation (Signed JWT), PDF pass creation, Offline Bundle generation.
+
+S3 (Pass PDFs), Redis (Job Queue)
+
+Receates passes post-payment, generates encrypted offline bundles for Gate App.
+
+AI Agent
+
+Event Q&A (RAG), fuzzy verification fallback, future premium tool orchestration.
+
+Gemini 2.5 Flash API (LLM), EventOps MS (RAG data)
+
+Routes user queries to Gemini, provides verification assistance to QR MS.
+
+Certificate
+
+Template management, batch PDF generation, email delivery.
+
+S3 (Certificates), SMTP Service
+
+Initiated by EventOps, queues and executes batch certificate rendering jobs.
+
+3. Data Flow & Inter-Service Communication
+
+A. The Registration & Pass Flow (Flow A)
+
+Client $\to$ EventOps: Student registers, creating a Registration record.
+
+EventOps $\to$ Payment: Requests an order creation, including the necessary split payout metadata.
+
+Payment $\to$ Razorpay: Creates the order and returns the checkout link/token.
+
+Razorpay $\to$ Payment (Webhook): Sends payment.captured event. Payment MS verifies the signature, updates the transaction status in PostgreSQL.
+
+Payment $\to$ Redis Queue: Enqueues a job: JOB: GENERATE_PASS(registration_id).
+
+QR/Verification (Worker) $\to$ EventOps: Retrieves registration details.
+
+QR/Verification $\to$ S3/SMTP: Generates the signed JWT QR payload and PDF, stores the PDF on S3, and triggers the pass delivery email.
+
+B. Offline Verification Flow (Flow B)
+
+Gate App $\to$ QR/Verification: Requests the Offline Bundle before the event starts.
+
+QR/Verification $\to$ S3: Generates/retrieves the pre-hashed, signed bundle and serves it.
+
+Gate App (Local): Scans the QR code (JWT). Verifies the JWT signature locally and checks the hash against the local bundle.
+
+Gate App (Local): Stores an Attendance Log locally.
+
+Gate App $\to$ QR/Verification: Upon re-gaining connectivity, sends the batch of stored Attendance Logs for synchronization.
+
+4. Data & Storage Layer (Layer IV)
+
+Component
+
+Technology
+
+Use Case
+
+Justification (Why this Tech)
+
+Audit/Financial DB
+
+PostgreSQL
+
+Payment transactions, immutable split logs, compliance audit trails.
+
+ACID compliance, strong relational integrity, and immutability required for financial data.
+
+Operational DB
+
+MongoDB
+
+Event definitions, user profiles, AI conversation history, registration details.
+
+Flexible schema needed for rich, varied event data and complex JSON structures (sessions, fee config).
+
+Caching/Queuing
+
+Redis
+
+JWT blacklisting, temporary session data, worker queue management (Pub/Sub).
+
+High-speed read/write access for session management and enabling asynchronous job processing (e.g., Certificate generation).
+
+File Storage
+
+AWS S3 / GCS
+
+Storage for generated assets: Pass PDFs, Certificate PDFs, Offline Verification Bundles.
+
+Scalable, high-availability, and cost-effective binary file storage.
+
+5. Technology Stack Summary
+
+Area
+
+Key Technologies
+
+Language & Runtime
+
+JavaScript / TypeScript (Node.js)
+
+Frontend Framework
+
+React / Next.js
+
+Styling
+
+TailwindCSS
+
+Database (Relational)
+
+PostgreSQL
+
+Database (NoSQL)
+
+MongoDB
+
+Caching/Queue
+
+Redis
+
+LLM Integration
+
+Direct HTTPS calls to Gemini 2.5 Flash API
+
+Deployment
+
+Docker Containers (for all Microservices)
+
+Payment Gateway
+
+Razorpay Connect

@@ -1,0 +1,23 @@
+# Feature: Student Marketplace
+
+## Overview
+A peer-to-peer marketplace where students can buy and sell academic resources, services, and micro-jobs.
+
+## Categories
+1.  **Notes & Study Materials**: Handwritten notes, PDFs, summaries.
+2.  **Mini-Projects**: Source code for small academic projects.
+3.  **Services**:
+    - "Write my record"
+    - "Type my assignment"
+    - "Explain this topic"
+
+## Workflow
+1.  **Listing**: Student posts an item or service with price and description.
+2.  **Discovery**: Buyers search or browse categories.
+3.  **Transaction**: Secure payment held in escrow until delivery.
+4.  **Delivery**: Digital download or service completion confirmation.
+5.  **Review**: Buyer rates the seller.
+
+## AI Role
+- **Content Moderation**: Scans uploads for inappropriate content.
+- **Dispute Resolution**: Analyzes chat and deliverables to resolve conflicts.

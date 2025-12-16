@@ -1,0 +1,54 @@
+# Pages Structure
+
+## Public Pages
+- **Landing Page**: Main entry point, showcasing platform value proposition.
+- **About Us**: Information about the platform and team.
+- **Contact Us**: Support and inquiries.
+
+## Authentication
+- **Login**: User login (Email/Phone).
+- **Register**: User registration (Student/Organizer/Mentor).
+- **OTP Verification**: Phone number verification.
+- **Forgot Password**: Password recovery flow.
+
+## Student Dashboard
+- **Dashboard Home**: Overview of activities, upcoming events, and notifications.
+- **My Profile**:
+    - Personal Details
+    - Skills & Interests
+    - Portfolio / Projects
+    - Resume (AI Generated)
+- **My Events**:
+    - Registered Events
+    - Past Events
+    - Tickets (QR Codes)
+- **My Certificates**: List of earned certificates with download options.
+- **Wallet / Tokens**: Manage AI tokens and payment history.
+
+## Organizer Dashboard
+- **Dashboard Home**: Overview of events, revenue, and stats.
+- **Create Event (Event Builder)**:
+    - Step 1: Basic Details (Name, Date, Venue)
+    - Step 2: Sessions & Agenda
+    - Step 3: Ticket Tiers & Pricing
+    - Step 4: Payment Settings (Razorpay Split)
+    - Step 5: Publish
+- **Manage Event**:
+    - Participant List
+    - Analytics
+    - Broadcast Messages
+- **Certificate Center**:
+    - Template Selection
+    - Batch Generation
+    - Distribution Status
+
+## Marketplace & Discovery
+- **Event Discovery**: Search and filter events.
+- **Mentor Search**: Find mentors by skill/college.
+- **Project Marketplace**: Browse student projects and notes.
+- **Service Request**: Post requirements for notes/projects.
+
+## Gate Keeper (Mobile Web/App)
+- **Scanner**: QR Code scanner for check-in.
+- **Manual Entry**: Search by name/phone for verification.
+- **Offline Sync**: Manage offline data bundles.

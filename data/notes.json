@@ -1,0 +1,82 @@
+[
+  {
+    "title": "3rd year sem 5  maths notes ",
+    "type": "Full Notes",
+    "author": "Vidyadhar",
+    "college": "DR.B.R.Ambedkar  Collage",
+    "course": "bsc.honors ",
+    "year": "",
+    "price": "50",
+    "description": "its a breaf neatly written notes ",
+    "previewUrl": "/project-images/1765803680075-numbers.jpg",
+    "fileUrl": "/project-images/1765803824047-IMAGEprocessing.docx",
+    "_id": "siega4keb",
+    "createdAt": "2025-12-15T13:03:47.285Z",
+    "rating": 0
+  },
+  {
+    "_id": "1",
+    "title": "Data Structures & Algorithms",
+    "type": "Full Notes",
+    "author": "Rajesh K.",
+    "college": "IIT Delhi",
+    "course": "B.Tech CS",
+    "year": "2nd Year",
+    "price": "60",
+    "rating": 4.8,
+    "description": "Comprehensive notes covering arrays, linked lists, trees, graphs, and dynamic programming.",
+    "createdAt": "2025-12-15T12:58:37.399Z"
+  },
+  {
+    "_id": "2",
+    "title": "Engineering Physics Sem 1",
+    "type": "Question Paper",
+    "author": "Admin",
+    "college": "MIT Manipal",
+    "course": "B.Tech",
+    "year": "1st Year",
+    "price": "20",
+    "rating": 4.5,
+    "description": "Previous year question papers with solved examples.",
+    "createdAt": "2025-12-15T12:58:37.399Z"
+  },
+  {
+    "_id": "3",
+    "title": "Organic Chemistry Deep Dive",
+    "type": "Full Notes",
+    "author": "Sneha P.",
+    "college": "BITS Pilani",
+    "course": "B.Sc Chem",
+    "year": "3rd Year",
+    "price": "60",
+    "rating": 4.9,
+    "description": "Detailed reaction mechanisms and synthesis strategies.",
+    "createdAt": "2025-12-15T12:58:37.399Z"
+  },
+  {
+    "_id": "4",
+    "title": "Microprocessors Unit 1-5",
+    "type": "Full Notes",
+    "author": "Amit V.",
+    "college": "VIT Vellore",
+    "course": "ECE",
+    "year": "3rd Year",
+    "price": "60",
+    "rating": 4.2,
+    "description": "8085 and 8086 architecture, programming and interfacing.",
+    "createdAt": "2025-12-15T12:58:37.399Z"
+  },
+  {
+    "_id": "5",
+    "title": "Calculus II - 2023 Paper",
+    "type": "Question Paper",
+    "author": "Library",
+    "college": "NIT Trichy",
+    "course": "B.Tech",
+    "year": "1st Year",
+    "price": "20",
+    "rating": 4,
+    "description": "End semester examination paper for Calculus II.",
+    "createdAt": "2025-12-15T12:58:37.399Z"
+  }
+]
