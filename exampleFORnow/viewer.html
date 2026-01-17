@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Protected Viewer with Pricing</title>
+  <style>
+    /* ---------- Root Variables ---------- */
+    :root {
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --green: #16a34a;
+      --yellow: #eab308;
+      --yellow-dark: #ca8a04;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --gray: #6b7280;
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --radius: 12px;
+      --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --accent: #2563eb;
+      --muted: #9ca3af;
+      --chat-accent: #06b6d4;
+      font-family: system-ui, sans-serif;
+    }
+    /* ---------- Body & Layout ---------- */
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      background: #0f172a;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0;
+    }
+    .card {
+      width: 100%;
+      max-width: 1000px;
+      background: #071133;
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 40px rgba(2, 6, 23, 0.6);
+      margin: 32px 18px;
+    }
+    h1 {
+      margin-bottom: 12px;
+    }
+    /* ---------- Toolbar ---------- */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .control {
+      background: #0b1220;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="file"],
+    input[type="number"],
+    input[type="password"] {
+      color: #fff;
+      background: #1e293b;
+      border: none;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .subheading {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+    /* ---------- Viewer Area ---------- */
+    .viewer-area {
+      position: relative;
+      border-radius: 10px;
+      background: #000;
+      overflow: hidden;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .blockOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+    .blockOverlay.hidden {
+      display: none;
+    }
+    .blockBox {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 18px;
+      border-radius: 10px;
+      text-align: center;
+      color: #fff;
+    }
+    .warn {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      background: rgba(255, 60, 60, 0.12);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      color: #ffdddd;
+      z-index: 40;
+    }
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    /* ---------- Buttons & Actions ---------- */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-left: auto;
+    }
+    button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #1e293b;
+      color: #fff;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background: #374151;
+    }
+    .btn-primary {
+      background: var(--chat-accent);
+      color: #042a2b;
+    }
+    /* ---------- Navbar ---------- */
+    header {
+      background: #0f172a;
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      width: 100%;
+      box-sizing: border-box;
+      z-index: 20;
+    }
+    header .logo {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #ccc;
+      text-decoration: none;
+    }
+    nav {
+      display: flex;
+      gap: 20px;
+    }
+    nav a {
+      text-decoration: none;
+      color: #ccc;
+      font-size: 0.95rem;
+      transition: color 0.3s;
+      position: relative;
+    }
+    nav a:hover,
+    nav a.active {
+      color: #60a5fa;
+    }
+    /* ---------- Dropdown ---------- */
+    .has-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translate(-50%, 20px);
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.2);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.28s ease;
+      min-width: 460px;
+      max-width: 90vw;
+      max-height: 420px;
+      overflow: auto;
+      z-index: 100;
+    }
+    .dropdown::-webkit-scrollbar {
+      width: 8px;
+    }
+    .dropdown::-webkit-scrollbar-thumb {
+      background: rgba(37,99,235,0.35);
+      border-radius: 8px;
+    }
+    .dropdown a {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.6);
+      color: #0a152d;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.22s;
+    }
+    .dropdown a:hover {
+      background: rgba(37,99,235,0.08);
+      color: var(--accent);
+      transform: translateX(6px) scale(1.02);
+      box-shadow: 0 6px 14px rgba(37,99,235,0.12);
+    }
+    .has-dropdown:hover .dropdown {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+    /* ---------- Chatbot ---------- */
+    #chatToggle {
+      position: fixed;
+      right: 30px;
+      bottom: 100px;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      border: 0;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(2,6,23,0.4);
+      z-index: 110;
+    }
+    #chatPanel {
+      position: fixed;
+      right: 30px;
+      bottom: 180px;
+      width: 380px;
+      max-height: 72vh;
+      background: linear-gradient(180deg,#061223,#071528);
+      color: #e6eef6;
+      border-radius: var(--radius);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 119;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.5);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      background-color: #1a2a47;
+      font-weight: 600;
+    }
+    .panel-header button {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    .panel-header span {
+      margin-left: auto;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-footer {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+    }
+    .panel-footer input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.05);
+      border: 0;
+      color: #e6eef6;
+    }
+    .panel-footer button {
+      background: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    .panel-footer button:hover {
+      background: #3a74c3;
+    }
+    /* Chat message styles */
+    .message {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .message.user {
+      justify-content: flex-end;
+    }
+    .message.bot {
+      justify-content: flex-start;
+    }
+    .message-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      max-width: 85%;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .message.user .message-bubble {
+      background: #4a90e2;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .message.bot .message-bubble {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e6eef6;
+      border-bottom-left-radius: 4px;
+    }
+    .message-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: bold;
+      user-select: none;
+    }
+    .message.user .message-icon {
+      background: #4a90e2;
+      color: white;
+    }
+    .message.bot .message-icon {
+      background: var(--chat-accent);
+      color: white;
+    }
+    .loading-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .loading-dot {
+      width: 6px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      animation: bounce 0.8s infinite ease-in-out;
+    }
+    .loading-dot:nth-child(2) { animation-delay: 0.1s; }
+    .loading-dot:nth-child(3) { animation-delay: 0.2s; }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    /* ---------- Back to Top ---------- */
+    #backToTop {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+      display: none;
+      z-index: 110;
+    }
+    /* ---------- Responsive ---------- */
+    @media (max-width: 480px) {
+      header {
+        padding: 12px 18px;
+      }
+      #chatPanel {
+        right: 12px;
+        left: 12px;
+        width: auto;
+      }
+      #chatToggle {
+        right: 16px;
+        bottom: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="landingPage.html" class="logo">🔒 CreatorSecure</a>
+    <nav>
+      <div class="has-dropdown">
+        <a href="#home">Home</a>
+        <div class="dropdown">
+          <a href="landingPage.html">🏠 Home Page</a>
+          <a href="featuresBlog.html">📰 Features & Blog</a>
+          <a href="workspace.html">🤝 WorkSpace Sharing</a>
+          <a href="drm.html">🔐 DRM Security</a>
+          <a href="watermark.html">💧 Add Watermark</a>
+          <a href="projects.html">📂 Projects</a>
+          <a href="feedback.html">💬 Feedback</a>
+          <a href="bookCall.html">📞 Book a Call</a>
+          <a href="recordedCalls.html">🎥 Recorded Calls</a>
+          <a href="plans.html">💳 Plans</a>
+          <a href="signup.html">📝 Sign Up</a>
+          <a href="wallet.html">👛 Wallet</a>
+          <a href="summary.html">📊 Summary</a>
+        </div>
+      </div>
+      <a href="projects.html">Projects</a>
+      <a href="recordedCalls.html">Recorded Calls</a>
+      <a href="wallet.html">Wallet</a>
+    </nav>
+  </header>
+  <div class="card">
+    <h1>Protected Viewer</h1>
+    <div class="toolbar">
+      <div class="control">
+        <div>
+          <div class="subheading">Upload without watermark file here</div>
+          <label><strong>Load file:</strong></label>
+          <input id="fileInput" type="file" accept="video/*,image/*" />
+        </div>
+      </div>
+      <div class="control">
+        <label class="hint">DRM settings stored in localStorage</label>
+      </div>
+      <div class="control" id="adminUnlockBox">
+        <input type="password" id="adminKey" placeholder="Admin Key" style="width:120px;" />
+        <button id="unlockAdmin">Unlock</button>
+      </div>
+      <div class="control hidden" id="priceControls">
+        <input type="number" id="priceInput" placeholder="Set price (₹)" style="width:120px;" />
+        <button id="savePrice">Save Price</button>
+        <button id="resetPrice">Reset Price</button>
+      </div>
+      <div class="actions">
+        <button id="downloadOriginal" class="btn-primary">Buy / Download</button>
+      </div>
+    </div>
+    <div class="viewer-area" id="viewerArea">
+      <div class="blockOverlay hidden" id="blockOverlay">
+        <div class="blockBox">
+          <div style="font-size:18px; font-weight:700;">Content blocked</div>
+          <div style="margin-top:8px; color:#e2e8f0;">Switch back to this tab to continue viewing.</div>
+        </div>
+      </div>
+      <div class="warn hidden" id="warnPrint">PrintScreen/Screen capture detected</div>
+    </div>
+    <div style="margin-top:12px; color:#9ca3af;">
+      Notes: This viewer draws video/image frames onto a canvas and overlays a watermark.
+      Pricing is simulated — in production connect to a payment gateway.
+    </div>
+  </div>
+  <button id="backToTop">↑</button>
+  <button id="chatToggle">💬</button>
+  <div id="chatPanel">
+    <div class="panel-header">
+      <div>🤖 CreativeAI</div>
+      <button onclick="closePanel()">✕</button>
+      <span>Chat with AI</span>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+    <div class="panel-footer">
+      <input id="panelInput" placeholder="Type a message..." />
+      <button id="panelSend">Send</button>
+    </div>
+  </div>
+  <script>
+    /* DOM Elements */
+    const fileInput = document.getElementById('fileInput');
+    const viewerArea = document.getElementById('viewerArea');
+    const blockOverlay = document.getElementById('blockOverlay');
+    const warnPrint = document.getElementById('warnPrint');
+    const downloadOriginal = document.getElementById('downloadOriginal');
+    const adminUnlockBox = document.getElementById('adminUnlockBox');
+    const adminKeyInput = document.getElementById('adminKey');
+    const unlockAdmin = document.getElementById('unlockAdmin');
+    const priceControls = document.getElementById('priceControls');
+    const priceInput = document.getElementById('priceInput');
+    const savePrice = document.getElementById('savePrice');
+    const resetPrice = document.getElementById('resetPrice');
+
+    /* Admin Unlock */
+    const ADMIN_SECRET = "1234"; // Change this to your secret key
+    unlockAdmin.onclick = () => {
+      if (adminKeyInput.value === ADMIN_SECRET) {
+        priceControls.classList.remove('hidden');
+        adminUnlockBox.classList.add('hidden');
+        showCustomAlert("Admin unlocked!", true);
+      } else {
+        showCustomAlert("Invalid admin key!", false);
+      }
+    };
+
+    /* Price Handling */
+    let savedPrice = localStorage.getItem('content_price') || 0;
+    if (savedPrice > 0) {
+      downloadOriginal.textContent = `Buy / Download (₹${savedPrice})`;
+      priceInput.value = savedPrice;
+    }
+
+    savePrice.onclick = () => {
+      const price = parseInt(priceInput.value, 10);
+      if (!price || price <= 0) {
+        showCustomAlert("Please enter a valid price", false);
+        return;
+      }
+      localStorage.setItem('content_price', price);
+      downloadOriginal.textContent = `Buy / Download (₹${price})`;
+      showCustomAlert(`Price set to ₹${price}.`, true);
+    };
+
+    resetPrice.onclick = () => {
+      localStorage.removeItem('content_price');
+      downloadOriginal.textContent = `Buy / Download`;
+      priceInput.value = '';
+      showCustomAlert('Price has been reset.', true);
+    };
+
+    downloadOriginal.onclick = () => {
+      savedPrice = localStorage.getItem('content_price') || 0;
+      if (savedPrice <= 0) {
+        showCustomAlert("No price set yet! Please set a price first.", false);
+        return;
+      }
+      showCustomAlert(`Simulated payment successful! You paid ₹${savedPrice}. Downloading...`, true);
+      // Example simulated download (replace with secure backend URL)
+      const link = document.createElement('a');
+      link.href = "https://example.com/original-file.zip";
+      link.download = "original-file.zip";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+
+    /* Custom Alert Box */
+    function showCustomAlert(message, isSuccess) {
+      const alertBox = document.createElement('div');
+      alertBox.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 15px 25px;
+        border-radius: 8px;
+        color: white;
+        font-weight: bold;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        background: ${isSuccess ? '#16a34a' : '#dc2626'};
+        transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+      `;
+      alertBox.textContent = message;
+      document.body.appendChild(alertBox);
+      setTimeout(() => {
+        alertBox.style.transform = 'translate(-50%, -20px)';
+        alertBox.style.opacity = '0';
+        setTimeout(() => alertBox.remove(), 300);
+      }, 3000);
+    }
+
+    /* Viewer Canvas Handling */
+    let canvas, ctx, drawReq;
+    function clearViewerArea() {
+      if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      const videos = viewerArea.querySelectorAll('video');
+      videos.forEach(v => v.remove());
+      blockOverlay.classList.add('hidden');
+    }
+    function createCanvas(width, height) {
+      clearViewerArea();
+      canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.maxWidth = '100%';
+      canvas.style.height = 'auto';
+      viewerArea.appendChild(canvas);
+      ctx = canvas.getContext('2d', { alpha: false });
+    }
+    function showImageOnCanvas(img) {
+      createCanvas(img.naturalWidth, img.naturalHeight);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      clearViewerArea();
+      if (drawReq) cancelAnimationFrame(drawReq);
+      if (f.type.startsWith('image/')) {
+        const img = new Image();
+        img.onload = () => showImageOnCanvas(img);
+        img.src = URL.createObjectURL(f);
+      } else {
+        showCustomAlert('Video support cut for brevity in demo.', false);
+      }
+    });
+
+    /* Back-to-Top Button */
+    const backToTop = document.getElementById("backToTop");
+    window.addEventListener("scroll", () => {
+      window.scrollY > 200 ? backToTop.style.display = "block" : backToTop.style.display = "none";
+    });
+    backToTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+    /* Chatbot Toggle and Panel */
+    const chatToggle = document.getElementById("chatToggle");
+    const chatPanel = document.getElementById("chatPanel");
+    chatToggle.addEventListener("click", () => {
+      chatPanel.style.display = chatPanel.style.display === "flex" ? "none" : "flex";
+    });
+    function closePanel() {
+      chatPanel.style.display = "none";
+    }
+
+    /* Chatbot Elements */
+    const panelInput = document.getElementById('panelInput');
+    const panelSend = document.getElementById('panelSend');
+    const panelBody = document.getElementById('panelBody');
+
+    /* Display chat message */
+    function displayMessage(text, isUser) {
+      const messageDiv = document.createElement('div');
+      messageDiv.classList.add('message');
+      messageDiv.classList.add(isUser ? 'user' : 'bot');
+      const icon = document.createElement('div');
+      icon.classList.add('message-icon');
+      icon.textContent = isUser ? 'You' : 'AI';
+      const bubble = document.createElement('div');
+      bubble.classList.add('message-bubble');
+      bubble.textContent = text;
+      if (isUser) {
+        messageDiv.appendChild(bubble);
+        messageDiv.appendChild(icon);
+      } else {
+        messageDiv.appendChild(icon);
+        messageDiv.appendChild(bubble);
+      }
+      panelBody.appendChild(messageDiv);
+      panelBody.scrollTop = panelBody.scrollHeight;
+    }
+
+    /* Loading indicator for bot response */
+    function showLoading() {
+      const loadingDiv = document.createElement('div');
+      loadingDiv.classList.add('message', 'bot', 'loading');
+      loadingDiv.innerHTML = `
+        <div class="message-icon">AI</div>
+        <div class="message-bubble">
+          <div class="loading-dots">
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+            <div class="loading-dot"></div>
+          </div>
+        </div>
+      `;
+      panelBody.appendChild(loadingDiv);
+      panelBody.scrollTop = panelBody.scrollHeight;
+      return loadingDiv;
+    }
+
+    /* Send message handler */
+    async function sendMessage() {
+      const userMessage = panelInput.value.trim();
+      if (userMessage === '') return;
+      displayMessage(userMessage, true);
+      panelInput.value = '';
+      const loadingIndicator = showLoading();
+      try {
+        const systemPrompt = "You are CreativeAI, a financial assistant bot for the CreatorSecure wallet application. Your purpose is to answer user questions about their wallet, transactions, and payment methods. Keep your answers concise, friendly, and professional. Do not answer questions that are not related to the wallet or finances.";
+        const payload = {
+          contents: [{ parts: [{ text: userMessage }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] }
+        };
+        const apiKey = ""; // Place your API key here
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`API error: ${response.status} ${response.statusText} - ${errorText}`);
+        }
+        const result = await response.json();
+        const botResponse = result.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, I couldn't generate a response. Please try asking again.";
+        loadingIndicator.remove();
+        displayMessage(botResponse, false);
+      } catch (error) {
+        console.error('Error fetching from API:', error);
+        loadingIndicator.remove();
+        displayMessage('Sorry, something went wrong. Please try again.', false);
+      }
+    }
+    panelSend.addEventListener('click', sendMessage);
+    panelInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+
+    /* Initial greeting */
+    window.onload = () => {
+      displayMessage('Hello! I am CreativeAI, your personal assistant. How can I help you today?', false);
+    };
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bot, X, Send, Loader2 } from "lucide-react";
+import { knowledgeBase, QAItem } from "@/data/chatbotKnowledge";
 
 export default function AIChatWidget() {
     const [isOpen, setIsOpen] = useState(false);
@@ -19,25 +20,55 @@ export default function AIChatWidget() {
         setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
         setIsLoading(true);
 
-        try {
-            const res = await fetch("/api/ai", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ prompt: userMessage }),
-            });
-            const data = await res.json();
+        // Simulate network delay
+        setTimeout(() => {
+            const response = findBestMatch(userMessage);
             setMessages((prev) => [
                 ...prev,
-                { role: "ai", content: data.response || "Sorry, I couldn't understand that." },
+                { role: "ai", content: response },
             ]);
-        } catch (error) {
-            setMessages((prev) => [
-                ...prev,
-                { role: "ai", content: "Error connecting to AI agent." },
-            ]);
-        } finally {
             setIsLoading(false);
+        }, 1000);
+    };
+
+    // Simple keyword matching helper
+    const findBestMatch = (input: string): string => {
+        const lowerInput = input.toLowerCase();
+
+        // Direct matches with keywords
+        let bestMatch = {
+            item: null as QAItem | null,
+            score: 0
+        };
+
+        knowledgeBase.forEach(item => {
+            let score = 0;
+            // Check keywords
+            item.keywords.forEach(keyword => {
+                if (lowerInput.includes(keyword.toLowerCase())) {
+                    score += 2; // Keywords are worth more
+                }
+            });
+
+            // Check word overlaps in question
+            const questionWords = item.question.toLowerCase().split(' ');
+            questionWords.forEach(word => {
+                if (word.length > 3 && lowerInput.includes(word)) {
+                    score += 1;
+                }
+            });
+
+            if (score > bestMatch.score) {
+                bestMatch = { item, score };
+            }
+        });
+
+        if (bestMatch.score > 1 && bestMatch.item) {
+            return bestMatch.item.answer;
         }
+
+        // Default fallback
+        return "I can help you with questions about ConnectSphere, events, tokens, or security. Could you please rephrase that?";
     };
 
     return (
@@ -87,8 +118,8 @@ export default function AIChatWidget() {
                                 >
                                     <div
                                         className={`max-w-[80%] p-3 rounded-lg text-sm ${msg.role === "user"
-                                                ? "bg-neon-blue text-black rounded-br-none"
-                                                : "bg-white/10 text-white rounded-bl-none"
+                                            ? "bg-neon-blue text-black rounded-br-none"
+                                            : "bg-white/10 text-white rounded-bl-none"
                                             }`}
                                     >
                                         {msg.content}

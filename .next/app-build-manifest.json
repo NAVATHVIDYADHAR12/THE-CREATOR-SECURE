@@ -11,10 +11,10 @@
       "static/css/app/layout.css",
       "static/chunks/app/layout.js"
     ],
-    "/meetup-marketplace/page": [
+    "/government-benefits/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/meetup-marketplace/page.js"
+      "static/chunks/app/government-benefits/page.js"
     ]
   }
 }

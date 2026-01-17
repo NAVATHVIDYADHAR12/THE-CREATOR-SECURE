@@ -1,0 +1,62 @@
+ConnectSphere Ecosystem - Startup Services & Purposes
+=====================================================
+
+1. Faculty & Senior Mentorship
+   - Purpose: Connect with faculty and seniors.
+   - Details: Filter by experience, view reviews, and book paid sessions for guidance.
+
+2. Pro Mentorship
+   - Purpose: Real-world projects from industry professionals.
+   - Details: Gain experience, earn rewards, and get recommendation letters.
+
+3. Student Dashboard
+   - Purpose: Track your performance, participation, and college rank.
+   - Details: Visualize your growth with graphical analytics.
+
+4. Project Marketplace
+   - Purpose: Monetize your work.
+   - Details: List and sell your websites, tools, and solutions to a broader audience.
+
+5. Pay-for-Work
+   - Purpose: Outsource tasks or earn by completing them.
+   - Details: Perfect for assignments, notes, and project building.
+
+6. Notes Marketplace
+   - Purpose: Buy and sell top-rated notes and project books.
+   - Details: Rated and reviewed by the community.
+
+7. Course Marketplace
+   - Purpose: Teach or learn.
+   - Details: Upload video courses and utilize our AI summarizer for efficient learning, explains in regional language with real communication exprience.
+
+8. Performance Tracker
+   - Purpose: AI-driven analytics for colleges.
+   - Details: Monitor student performance for NAAC scoring and placement shortlisting.
+
+9. Social Events
+   - Purpose: Discover and join inter-college events.
+   - Details: Network with peers based on skills and interests.
+
+10. Hackathon Hosting
+    - Purpose: AI-powered event management.
+    - Details: Coordinate updates, registrations, and details effortlessly.
+
+11. Post-Event Market
+    - Purpose: Complete event solutions.
+    - Details: Payments, QR entry, and auto-generated verifiable certificates.
+
+12. Team Matching
+    - Purpose: Find your dream team.
+    - Details: AI-assisted matching for hackathons based on skills and availability.
+
+13. Agentic Builders
+    - Purpose: Custom tools like resume builders, GitHub & LinkedIn automation with AI chat.
+    - Details: Paid & free tiers available (starts @ ₹10).
+
+14. AI Memory Assistant
+    - Purpose: Free tier smart reminder.
+    - Details: Tracks daily tasks, names, events, and conversations to help you remember everything easily.
+
+15. Travel & Services
+    - Purpose: Book tickets (train, bus, flight) for students & participants traveling to hackathons, summits, and events.
+    - Details: AI booking feature for automate ticket booking at best at custom time and day with best price.

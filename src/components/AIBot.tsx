@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bot, X, Send, Mic } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { generateResponse } from "@/lib/gemini";
 
 interface AIBotProps {
     context?: any;
@@ -15,31 +16,25 @@ export default function AIBot({ context }: AIBotProps) {
     ]);
     const [input, setInput] = useState("");
 
-    const handleSend = () => {
+    const handleSend = async () => {
         if (!input.trim()) return;
-        setMessages(prev => [...prev, { role: "user", text: input }]);
+        const userText = input;
+        setMessages(prev => [...prev, { role: "user", text: userText }]);
         setInput("");
 
-        // Simulate bot response with context awareness
-        setTimeout(() => {
-            let response = "I'm processing your request... (This is a demo)";
-            const lowerInput = input.toLowerCase();
+        try {
+            // Prepare history for API
+            const history = messages.map(m => ({
+                role: m.role === "bot" ? "model" : "user",
+                parts: [m.text]
+            })).slice(-10); // Keep last 10 for context
 
-            // Simple Keyword Matching for specific profile queries
-            // In a real app, send `context` + `input` to an LLM API
-            if (context && (lowerInput.includes("certificate") || lowerInput.includes("achievement") || lowerInput.includes("learned"))) {
-                const certCount = context.certificates?.length || 0;
-                if (certCount > 0) {
-                    response = `I see you have ${certCount} certificates! Specifically: ${context.certificates.map((c: any) => c.title).join(", ")}. \n\nOne notable achievement: ${context.certificates[0].description || "Completed " + context.certificates[0].title}.`;
-                } else {
-                    response = "You haven't uploaded any certificates yet. You can add them in the Profile section!";
-                }
-            } else if (context && (lowerInput.includes("rank") || lowerInput.includes("stat"))) {
-                response = `You are currently Rank #${context.user?.stats?.rank || "N/A"} with a rating of ${context.user?.stats?.rating || "N/A"}. Keep it up!`;
-            }
-
+            const response = await generateResponse(userText, history);
             setMessages(prev => [...prev, { role: "bot", text: response }]);
-        }, 1000);
+        } catch (error) {
+            console.error("AI Error:", error);
+            setMessages(prev => [...prev, { role: "bot", text: "Sorry, I'm having trouble connecting to the AI." }]);
+        }
     };
 
     return (

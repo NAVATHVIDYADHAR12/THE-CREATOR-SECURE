@@ -22,7 +22,7 @@ export default function FeatureCard({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay }}
-            className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-neon-blue/50 hover:bg-white/10 transition-all group"
+            className="p-6 rounded-2xl bg-black/80 border border-white/10 hover:border-neon-blue/50 hover:bg-black/90 transition-all group"
         >
             <div className="w-12 h-12 rounded-lg bg-neon-blue/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
                 <Icon className="w-6 h-6 text-neon-blue group-hover:text-neon-cyan" />

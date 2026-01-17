@@ -1,0 +1,641 @@
+{
+    "name": "Unified Government Services Agentic RAG",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "gov-services-chat",
+                "responseMode": "responseNode",
+                "options": {
+                    "responseHeaders": {
+                        "entries": [
+                            {
+                                "name": "Access-Control-Allow-Origin",
+                                "value": "*"
+                            }
+                        ]
+                    }
+                }
+            },
+            "name": "Webhook (Chat Input)",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 1,
+            "position": [
+                -624,
+                624
+            ],
+            "id": "d68c6956-6640-43e7-ad52-6b278a31b2f6"
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT user_message, bot_response FROM chat_history WHERE session_id = $1 ORDER BY created_at DESC LIMIT 6;",
+                "additionalFields": {
+                    "queryParams": "={{ [$json.body.sessionId] }}"
+                }
+            },
+            "name": "Fetch Session History",
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 1,
+            "position": [
+                -416,
+                624
+            ],
+            "id": "fb1d7959-37af-4aab-932f-d6d253fce27b",
+            "alwaysOutputData": true,
+            "executeOnce": true,
+            "retryOnFail": true,
+            "credentials": {
+                "postgres": {
+                    "id": "3TNrVxCNS7nFR54T",
+                    "name": "Postgres account"
+                }
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "name": "Clean Input",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 1,
+            "position": [
+                -192,
+                624
+            ],
+            "id": "b2af6c23-ff2f-4a27-8b1e-9a42fe451ecf"
+        },
+        {
+            "parameters": {
+                "dataType": "string",
+                "value1": "={{ $json.body.domain }}",
+                "rules": {
+                    "rules": [
+                        {
+                            "value2": "scholarship"
+                        },
+                        {
+                            "value2": "startup",
+                            "output": 1
+                        },
+                        {
+                            "value2": "patent",
+                            "output": 2
+                        },
+                        {
+                            "value2": "msme",
+                            "output": 3
+                        },
+                        {
+                            "value2": "certification",
+                            "output": 4
+                        }
+                    ]
+                },
+                "fallbackOutput": 0
+            },
+            "name": "Domain Router",
+            "type": "n8n-nodes-base.switch",
+            "typeVersion": 1,
+            "position": [
+                16,
+                624
+            ],
+            "id": "7931429a-4b2c-41d3-9e71-9a7b302fb36f"
+        },
+        {
+            "parameters": {
+                "values": {
+                    "string": [
+                        {
+                            "name": "target_url",
+                            "value": "https://scholarships.gov.in"
+                        },
+                        {
+                            "name": "context_label",
+                            "value": "National Scholarship Portal (NSP)"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Set Context: Scholarship",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 1,
+            "position": [
+                272,
+                320
+            ],
+            "id": "514d9507-96f4-4018-b698-b8fa90b05d70"
+        },
+        {
+            "parameters": {
+                "values": {
+                    "string": [
+                        {
+                            "name": "target_url",
+                            "value": "https://startupindia.gov.in"
+                        },
+                        {
+                            "name": "context_label",
+                            "value": "Startup India Hub"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Set Context: Startup",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 1,
+            "position": [
+                272,
+                480
+            ],
+            "id": "eb710f5a-99f4-464b-a653-8ab666c81cc6"
+        },
+        {
+            "parameters": {
+                "values": {
+                    "string": [
+                        {
+                            "name": "target_url",
+                            "value": "https://ipindia.gov.in"
+                        },
+                        {
+                            "name": "context_label",
+                            "value": "IP India (Patents & Designs)"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Set Context: Patent",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 1,
+            "position": [
+                272,
+                624
+            ],
+            "id": "aec372d1-67c5-4ea3-b22a-fed7ad3ff61b"
+        },
+        {
+            "parameters": {
+                "values": {
+                    "string": [
+                        {
+                            "name": "target_url",
+                            "value": "https://msme.gov.in"
+                        },
+                        {
+                            "name": "context_label",
+                            "value": "Ministry of MSME"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Set Context: MSME",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 1,
+            "position": [
+                272,
+                784
+            ],
+            "id": "b2283173-39ec-476e-8bb6-dc4804fc46c8"
+        },
+        {
+            "parameters": {
+                "values": {
+                    "string": [
+                        {
+                            "name": "target_url",
+                            "value": "https://www.stqc.gov.in"
+                        },
+                        {
+                            "name": "context_label",
+                            "value": "Certifications (STQC/BIS)"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Set Context: Certs",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 1,
+            "position": [
+                272,
+                928
+            ],
+            "id": "72cdced3-9af1-4e5b-8b71-485b7f6221d4"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://generativelanguage.googleapis.com/v1beta/models/embedding-001:embedContent",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "sendBody": true,
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "content",
+                            "value": "={{ {\"parts\": [{\"text\": $('Webhook (Chat Input)').item.json.body.message}]} }}"
+                        },
+                        {}
+                    ]
+                },
+                "options": {
+                    "response": {
+                        "response": {}
+                    }
+                }
+            },
+            "name": "Embed Query",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 3,
+            "position": [
+                528,
+                624
+            ],
+            "id": "42a88a23-6751-47a9-9bb1-4c2e0b00cca9",
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "F6dZHwmB4XpEYpOV",
+                    "name": "Header Auth account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT content, metadata, 1 - (embedding <=> $1) as similarity FROM document_embeddings WHERE metadata->>'domain' = $2 ORDER BY similarity DESC LIMIT 4;",
+                "additionalFields": {
+                    "queryParams": "={{ [$json.embedding.values, $('Webhook (Chat Input)').item.json.body.domain] }}"
+                }
+            },
+            "name": "Vector Retrieval",
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 1,
+            "position": [
+                736,
+                624
+            ],
+            "id": "71ede0ba-efac-423e-9073-000056beb1f7",
+            "credentials": {
+                "postgres": {
+                    "id": "3TNrVxCNS7nFR54T",
+                    "name": "Postgres account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "number": [
+                        {
+                            "value1": "={{ $json.similarity }}",
+                            "operation": "larger",
+                            "value2": 0.75
+                        }
+                    ]
+                }
+            },
+            "name": "Is Knowledge Sufficient?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 1,
+            "position": [
+                928,
+                624
+            ],
+            "id": "e84b4ad4-ff45-4657-aed5-fbdb2764799e"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "sendBody": true,
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "model",
+                            "value": "llama3-70b-8192"
+                        },
+                        {
+                            "name": "messages",
+                            "value": "={{ [ { \"role\": \"user\", \"content\": \"You are a technical assistant for \" + $('Embed Query').item.json.context_label + \".\\\\n\\\\nUse the following Context to answer the user request.\\\\nCONTEXT:\\\\n\" + $json.content + \"\\\\n\\\\nUSER:\\\\n\" + $('Webhook (Chat Input)').item.json.body.message + \"\\\\n\\\\nAnswer clearly with bullet points. Cite sources.\" } ] }}"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Groq RAG",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 3,
+            "position": [
+                1184,
+                432
+            ],
+            "id": "a8156b87-3d85-48a5-bd02-d7145fa626de",
+            "continueOnFail": true
+        },
+        {
+            "parameters": {
+                "url": "={{ $('Embed Query').item.json.target_url }}",
+                "options": {
+                    "fullResponse": true
+                }
+            },
+            "name": "[Fallback] Web Search Tool",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 1,
+            "position": [
+                1024,
+                832
+            ],
+            "id": "1f5c1fb5-4e06-41dd-a57d-e0901df8856f"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "sendBody": true,
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "model",
+                            "value": "llama3-70b-8192"
+                        },
+                        {
+                            "name": "messages",
+                            "value": "={{ [ { \"role\": \"user\", \"content\": \"You are an agent for \" + $('Embed Query').item.json.context_label + \".\\\\n\\\\nI could not find exact matches in the local Knowledge Base, so I browsed the official site.\\\\n\\\\nPlease provide a helpful answer based on general knowledge about this domain.\\\\n\\\\nUSER:\\\\n\" + $('Webhook (Chat Input)').item.json.body.message } ] }}"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "name": "Groq Web",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 3,
+            "position": [
+                1232,
+                832
+            ],
+            "id": "abb1a41e-502a-4706-82ba-1e49af826209",
+            "continueOnFail": true
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "INSERT INTO chat_history (session_id, domain_type, user_message, bot_response) VALUES ($1, $2, $3, $4);",
+                "additionalFields": {
+                    "queryParams": "={{ [$('Webhook (Chat Input)').item.json.body.sessionId, $('Webhook (Chat Input)').item.json.body.domain, $('Webhook (Chat Input)').item.json.body.message, $json.choices ? $json.choices[0].message.content : $json.output] }}"
+                }
+            },
+            "name": "Save Conversation",
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 1,
+            "position": [
+                1872,
+                672
+            ],
+            "id": "d82b95e5-4db1-43ea-b79f-99e1967341e5",
+            "credentials": {
+                "postgres": {
+                    "id": "3TNrVxCNS7nFR54T",
+                    "name": "Postgres account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={{ { \"response\": $json.bot_response || ($json.choices ? $json.choices[0].message.content : $json.output), \"domain\": $('Webhook (Chat Input)').item.json.body.domain, \"source\": \"Agentic RAG\" } }}",
+                "options": {
+                    "responseCode": 200
+                }
+            },
+            "name": "Final Response",
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1,
+            "position": [
+                2128,
+                672
+            ],
+            "id": "6ae10e6d-c898-496c-ab8d-517638dc4d61"
+        }
+    ],
+    "connections": {
+        "Webhook (Chat Input)": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch Session History",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch Session History": {
+            "main": [
+                [
+                    {
+                        "node": "Clean Input",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Clean Input": {
+            "main": [
+                [
+                    {
+                        "node": "Domain Router",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Domain Router": {
+            "main": [
+                [
+                    {
+                        "node": "Set Context: Scholarship",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Set Context: Startup",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Set Context: Patent",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Set Context: MSME",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Set Context: Certs",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Context: Scholarship": {
+            "main": [
+                [
+                    {
+                        "node": "Embed Query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Context: Startup": {
+            "main": [
+                [
+                    {
+                        "node": "Embed Query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Context: Patent": {
+            "main": [
+                [
+                    {
+                        "node": "Embed Query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Context: MSME": {
+            "main": [
+                [
+                    {
+                        "node": "Embed Query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Context: Certs": {
+            "main": [
+                [
+                    {
+                        "node": "Embed Query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Embed Query": {
+            "main": [
+                [
+                    {
+                        "node": "Vector Retrieval",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Vector Retrieval": {
+            "main": [
+                [
+                    {
+                        "node": "Is Knowledge Sufficient?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Is Knowledge Sufficient?": {
+            "main": [
+                [
+                    {
+                        "node": "Groq RAG",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "[Fallback] Web Search Tool",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "[Fallback] Web Search Tool": {
+            "main": [
+                [
+                    {
+                        "node": "Groq Web",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Groq RAG": {
+            "main": [
+                [
+                    {
+                        "node": "Save Conversation",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Groq Web": {
+            "main": [
+                [
+                    {
+                        "node": "Save Conversation",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Save Conversation": {
+            "main": [
+                [
+                    {
+                        "node": "Final Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

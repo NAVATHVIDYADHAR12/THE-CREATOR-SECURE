@@ -10,7 +10,8 @@ import {
     PenTool,
     Video,
     ChevronRight,
-    ArrowLeft
+    ArrowLeft,
+    Lock
 } from "lucide-react";
 import Link from "next/link";
 import CreativeProjects from "@/components/marketplace/student/CreativeProjects";
@@ -35,12 +36,15 @@ const StudentAgency = () => (
             Offer services like marketing, dev, design, and more.
         </p>
         <div className="flex gap-4 justify-center">
-            <button className="px-6 py-3 bg-green-500 text-black rounded-lg font-bold hover:bg-green-600 transition">
+            <Link href="/meetup-marketplace/startup?tab=Agency&action=register" className="px-6 py-3 bg-green-500 text-black rounded-lg font-bold hover:bg-green-600 transition">
                 Start Agency
-            </button>
-            <button className="px-6 py-3 bg-white/10 text-white rounded-lg font-bold border border-white/20 hover:bg-white/20 transition">
+            </Link>
+            <Link href="/meetup-marketplace/startup?tab=Agency" className="px-6 py-3 bg-white/10 text-white rounded-lg font-bold border border-white/20 hover:bg-white/20 transition">
                 Find Agencies
-            </button>
+            </Link>
+            <Link href="/connect/agency/secure-demo" className="px-6 py-3 bg-cyan-600 text-white rounded-lg font-bold hover:bg-cyan-500 transition shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center gap-2">
+                <Lock className="w-4 h-4" /> SecureShare
+            </Link>
         </div>
     </div>
 );
@@ -55,12 +59,12 @@ const RealWorldMentoring = () => (
             Work on practical, real-world projects to build your portfolio.
         </p>
         <div className="flex gap-4 justify-center">
-            <button className="px-6 py-3 bg-orange-500 text-black rounded-lg font-bold hover:bg-orange-600 transition">
-                Find Professionals
-            </button>
-            <button className="px-6 py-3 bg-white/10 text-white rounded-lg font-bold border border-white/20 hover:bg-white/20 transition">
-                Explore Projects
-            </button>
+            <Link href="/real-world-mentorship" className="px-6 py-3 bg-orange-500 text-black rounded-lg font-bold hover:bg-orange-600 transition">
+                List your skill
+            </Link>
+            <Link href="/real-world-mentorship/student" className="px-6 py-3 bg-white/10 text-white rounded-lg font-bold border border-white/20 hover:bg-white/20 transition">
+                Search experience
+            </Link>
         </div>
     </div>
 );

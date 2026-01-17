@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { ArrowLeft, Search, Building2, Users, User, Briefcase, Star, MapPin, Globe, Award, Plus, X, CheckCircle, Rocket } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSearchParams } from "next/navigation";
 
 // --- MOCK DATA ---
 const SKILLS = [
     "Web Development", "App Dev", "SEO", "Digital Marketing",
     "Strategic Marketing", "Leadership", "Finance", "UI/UX Design",
-    "AI/ML", "Blockchain"
+    "AI/ML", "Blockchain", "Branding", "Content Creation"
 ];
 
 const MOCK_AGENCIES = [
@@ -81,7 +82,118 @@ const Toast = ({ message, onClose }: { message: string, onClose: () => void }) =
     </motion.div>
 );
 
-export default function StartupOwnerPage() {
+// --- CHAT COMPONENT ---
+interface Message {
+    id: number;
+    text: string;
+    sender: 'user' | 'other';
+    time: string;
+}
+
+const ChatModal = ({ user, onClose }: { user: any, onClose: () => void }) => {
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [newMessage, setNewMessage] = useState("");
+    const scrollRef = React.useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const saved = localStorage.getItem(`chat_history_${user.id}`);
+        if (saved) {
+            setMessages(JSON.parse(saved));
+        } else {
+            // Initial greeting if no history
+            setMessages([
+                { id: 1, text: `Hi, I'm ${user.name}. I saw you're interested in ${user.skills[0] || 'collaboration'}. How can I help?`, sender: 'other', time: new Date().toLocaleTimeString() }
+            ]);
+        }
+    }, [user.id]);
+
+    useEffect(() => {
+        if (scrollRef.current) {
+            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        }
+    }, [messages]);
+
+    const handleSend = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newMessage.trim()) return;
+
+        const updatedMsgs = [
+            ...messages,
+            { id: Date.now(), text: newMessage, sender: 'user', time: new Date().toLocaleTimeString() } as Message
+        ];
+
+        setMessages(updatedMsgs);
+        localStorage.setItem(`chat_history_${user.id}`, JSON.stringify(updatedMsgs));
+        setNewMessage("");
+
+        // Simulate reply
+        setTimeout(() => {
+            const replyMsgs = [
+                ...updatedMsgs,
+                { id: Date.now() + 1, text: "Thanks for reaching out! Let's connect specifically about this.", sender: 'other', time: new Date().toLocaleTimeString() } as Message
+            ];
+            setMessages(replyMsgs);
+            localStorage.setItem(`chat_history_${user.id}`, JSON.stringify(replyMsgs));
+        }, 1500);
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-[#0f0f0f] border border-white/10 w-full max-w-md rounded-2xl flex flex-col h-[600px] shadow-2xl relative overflow-hidden"
+            >
+                {/* Header */}
+                <div className="p-4 border-b border-white/10 bg-zinc-900 flex justify-between items-center">
+                    <div className="flex items-center gap-3">
+                        <div className="relative">
+                            <img src={user.image} alt={user.name} className="w-10 h-10 rounded-full object-cover border border-white/20" />
+                            <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-black"></span>
+                        </div>
+                        <div>
+                            <h3 className="font-bold text-white">{user.name}</h3>
+                            <p className="text-xs text-blue-400">Co-Founder • Online</p>
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="text-gray-400 hover:text-white transition"><X size={20} /></button>
+                </div>
+
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-black/20" ref={scrollRef}>
+                    {messages.map((msg) => (
+                        <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${msg.sender === 'user'
+                                    ? 'bg-indigo-600 text-white rounded-br-none'
+                                    : 'bg-zinc-800 text-gray-200 rounded-bl-none'
+                                }`}>
+                                <p>{msg.text}</p>
+                                <span className="text-[10px] opacity-50 mt-1 block text-right">{msg.time}</span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Input */}
+                <form onSubmit={handleSend} className="p-4 bg-zinc-900 border-t border-white/10 flex gap-2">
+                    <input
+                        className="flex-1 bg-black/50 border border-white/10 rounded-full px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none"
+                        placeholder="Type a message..."
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                    />
+                    <button type="submit" className="p-2 bg-indigo-600 rounded-full text-white hover:bg-indigo-700 transition">
+                        <Rocket size={18} />
+                    </button>
+                </form>
+            </motion.div>
+        </div>
+    );
+};
+
+function StartupOwnerPageContent() {
+    const searchParams = useSearchParams();
     const [activeCategory, setActiveCategory] = useState<"Agency" | "Mentor" | "Freelancer" | "Co-Founder">("Agency");
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
@@ -90,13 +202,31 @@ export default function StartupOwnerPage() {
     const [agencies, setAgencies] = useState(MOCK_AGENCIES);
     const [mentors, setMentors] = useState(MOCK_MENTORS);
     const [freelancers, setFreelancers] = useState(MOCK_FREELANCERS);
-    const [coFounders, setCoFounders] = useState(MOCK_CO_FOUNDERS);
+    const [coFounders, setCoFounders] = useState([
+        {
+            id: "c1", name: "Jessica Lee", role: "Co-Founder", rating: 0, location: "Berlin, Germany",
+            skills: ["Finance", "Leadership", "Strategic Marketing"],
+            achievements: ["Ex-CFO at Fintech Startup", "Raised $2M Seed Round"],
+            image: "https://i.pravatar.cc/150?u=c1",
+            bio: "MBA graduate looking for a technical co-founder to build a FinTech unicorn."
+        },
+        {
+            id: "c2", name: "Robert Fox", role: "Co-Founder", rating: 0, location: "Austin, USA",
+            skills: ["Web Development", "AI/ML", "Python"],
+            achievements: ["Built AI model with 98% accuracy", "Hackathon Winner 2024"],
+            image: "https://i.pravatar.cc/150?u=c2",
+            bio: "Tech wizard with a prototype. Seeking a business-minded co-founder to handle ops."
+        }
+    ]);
 
     // --- MODAL STATE ---
     const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
-    const [registerForm, setRegisterForm] = useState({ name: "", location: "", bio: "", skills: "" }); // Skills as comma-separated string for simplicity
+    const [registerForm, setRegisterForm] = useState({ name: "", location: "", bio: "", skills: "" });
     const [showToast, setShowToast] = useState(false);
     const [toastMessage, setToastMessage] = useState("");
+
+    // --- CHAT STATE ---
+    const [activeChatUser, setActiveChatUser] = useState<any | null>(null);
 
     // --- INITIALIZATION ---
     useEffect(() => {
@@ -114,6 +244,18 @@ export default function StartupOwnerPage() {
             if (savedCoFounders) setCoFounders(JSON.parse(savedCoFounders));
         }
     }, []);
+
+    useEffect(() => {
+        const tab = searchParams.get("tab");
+        if (tab && ["Agency", "Mentor", "Freelancer", "Co-Founder"].includes(tab)) {
+            setActiveCategory(tab as any);
+        }
+
+        const action = searchParams.get("action");
+        if (action === "register") {
+            setIsRegisterModalOpen(true);
+        }
+    }, [searchParams]);
 
     // --- FILTER LOGIC ---
     const getActiveData = () => {
@@ -153,11 +295,14 @@ export default function StartupOwnerPage() {
         const newItem = {
             id: Date.now().toString(),
             name: registerForm.name,
-            role: activeCategory === "Freelancer" ? "Freelancer" : activeCategory, // Default role for freelancer tab
-            rating: 0, // New users start with 0 or 5? Let's say 0 (New)
+            role: activeCategory === "Freelancer" ? "Freelancer" : activeCategory,
+            rating: 0,
             location: registerForm.location,
             skills: skillsArray,
-            bio: registerForm.bio
+            bio: registerForm.bio,
+            // Defaults for Co-Founder
+            achievements: ["New Member"],
+            image: `https://i.pravatar.cc/150?u=${Date.now()}`
         };
 
         if (activeCategory === "Agency") {
@@ -289,7 +434,7 @@ export default function StartupOwnerPage() {
                 {/* --- RESULTS GRID --- */}
                 <motion.div
                     layout
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    className={`grid gap-6 ${activeCategory === 'Co-Founder' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}
                 >
                     <AnimatePresence mode="popLayout">
                         {filteredData.length > 0 ? filteredData.map(item => (
@@ -299,46 +444,128 @@ export default function StartupOwnerPage() {
                                 initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.9 }}
-                                className="bg-zinc-900 border border-white/10 rounded-2xl p-6 group hover:border-indigo-500/50 transition relative overflow-hidden"
+                                className={`bg-zinc-900 border border-white/10 rounded-2xl p-6 group hover:border-indigo-500/50 transition relative overflow-hidden ${activeCategory === 'Co-Founder' ? 'flex flex-col md:flex-row gap-6' : ''
+                                    }`}
                             >
-                                <div className="absolute top-0 right-0 bg-white/5 px-3 py-1 rounded-bl-xl border-l border-b border-white/10 text-xs font-mono text-gray-400">
-                                    {item.role}
-                                </div>
-
-                                <div className="flex items-start gap-4 mb-4">
-                                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xl font-bold text-white shadow-lg">
-                                        {item.name[0]}
-                                    </div>
-                                    <div>
-                                        <h3 className="text-lg font-bold text-white leading-tight">{item.name}</h3>
-                                        <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
-                                            <MapPin size={12} /> {item.location}
+                                {/* CO-FOUNDER SPECIAL LAYOUT */}
+                                {activeCategory === 'Co-Founder' ? (
+                                    <>
+                                        <div className="shrink-0 flex flex-col items-center">
+                                            <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-indigo-500 to-purple-500">
+                                                <img
+                                                    src={(item as any).image || `https://i.pravatar.cc/150?u=${item.id}`}
+                                                    alt={item.name}
+                                                    className="w-full h-full rounded-full object-cover bg-zinc-800"
+                                                />
+                                            </div>
+                                            <div className="mt-3 flex gap-2">
+                                                <button
+                                                    onClick={() => setActiveChatUser(item)}
+                                                    className="p-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition"
+                                                    title="Chat with me"
+                                                >
+                                                    <Users size={18} />
+                                                </button>
+                                                <Link
+                                                    href={`/connect/agency/${item.id}?view=client`}
+                                                    className="p-2 bg-white/10 text-white rounded-full hover:bg-white/20 transition"
+                                                    title="View Profile"
+                                                >
+                                                    <Globe size={18} />
+                                                </Link>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
 
-                                <div className="flex flex-wrap gap-2 mb-4">
-                                    {(item.skills || []).map(skill => (
-                                        <span key={skill} className="px-2 py-1 bg-indigo-500/20 text-indigo-300 text-xs font-bold rounded">
-                                            {skill}
-                                        </span>
-                                    ))}
-                                </div>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex justify-between items-start">
+                                                <div>
+                                                    <h3 className="text-xl font-bold text-white">{item.name}</h3>
+                                                    <div className="flex items-center gap-1 text-sm text-indigo-400 mb-2">
+                                                        <Award size={14} /> {(item as any).achievements?.[0] || "Aspiring Founder"}
+                                                    </div>
+                                                </div>
+                                                <span className="text-xs font-mono text-gray-500 border border-white/10 px-2 py-1 rounded">{item.location}</span>
+                                            </div>
 
-                                <p className="text-gray-400 text-sm mb-6 line-clamp-3">
-                                    "{item.bio}"
-                                </p>
+                                            <p className="text-gray-300 text-sm mb-4 leading-relaxed">
+                                                "{item.bio}"
+                                            </p>
 
-                                <div className="flex items-center justify-between border-t border-white/10 pt-4">
-                                    {item.rating > 0 && (
-                                        <div className="flex items-center gap-1 text-yellow-400 font-bold text-sm">
-                                            <Star size={14} fill="currentColor" /> {item.rating}
+                                            <div className="space-y-3">
+                                                <div>
+                                                    <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Top Skills</span>
+                                                    <div className="flex flex-wrap gap-2 mt-1">
+                                                        {(item.skills || []).slice(0, 4).map(skill => (
+                                                            <span key={skill} className="px-2 py-1 bg-white/5 border border-white/10 text-xs text-gray-300 rounded hover:bg-white/10 transition">
+                                                                {skill}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                {(item as any).achievements && (item as any).achievements.length > 1 && (
+                                                    <div className="pt-2 border-t border-white/5">
+                                                        <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Highlights</span>
+                                                        <p className="text-xs text-gray-400 mt-1">
+                                                            • {(item as any).achievements[1]}
+                                                        </p>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="mt-6 flex gap-3">
+                                                <button
+                                                    onClick={() => setActiveChatUser(item)}
+                                                    className="flex-1 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold rounded-lg text-sm hover:shadow-lg hover:shadow-indigo-500/20 transition flex items-center justify-center gap-2"
+                                                >
+                                                    <Rocket size={16} /> Chat & Connect
+                                                </button>
+                                            </div>
                                         </div>
-                                    )}
-                                    <button className="px-4 py-2 bg-white/5 hover:bg-indigo-600 text-white text-sm font-bold rounded-lg transition ml-auto">
-                                        Connect
-                                    </button>
-                                </div>
+                                    </>
+                                ) : (
+                                    // STANDARD LAYOUT FOR OTHERS
+                                    <>
+                                        <div className="absolute top-0 right-0 bg-white/5 px-3 py-1 rounded-bl-xl border-l border-b border-white/10 text-xs font-mono text-gray-400">
+                                            {item.role}
+                                        </div>
+
+                                        <div className="flex items-start gap-4 mb-4">
+                                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                                                {item.name[0]}
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold text-white leading-tight">{item.name}</h3>
+                                                <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+                                                    <MapPin size={12} /> {item.location}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-wrap gap-2 mb-4">
+                                            {(item.skills || []).map(skill => (
+                                                <span key={skill} className="px-2 py-1 bg-indigo-500/20 text-indigo-300 text-xs font-bold rounded">
+                                                    {skill}
+                                                </span>
+                                            ))}
+                                        </div>
+
+                                        <p className="text-gray-400 text-sm mb-6 line-clamp-3">
+                                            "{item.bio}"
+                                        </p>
+
+                                        <div className="flex items-center justify-between border-t border-white/10 pt-4">
+                                            {item.rating > 0 && (
+                                                <div className="flex items-center gap-1 text-yellow-400 font-bold text-sm">
+                                                    <Star size={14} fill="currentColor" /> {item.rating}
+                                                </div>
+                                            )}
+                                            <Link href={`/connect/agency/${item.id}?view=client`} className="px-4 py-2 bg-white/5 hover:bg-indigo-600 text-white text-sm font-bold rounded-lg transition ml-auto">
+                                                Connect
+                                            </Link>
+                                        </div>
+                                    </>
+                                )}
 
                                 {/* Hover Glow Effect */}
                                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
@@ -392,6 +619,13 @@ export default function StartupOwnerPage() {
                     )}
                 </AnimatePresence>
 
+                {/* --- CHAT MODAL --- */}
+                <AnimatePresence>
+                    {activeChatUser && (
+                        <ChatModal user={activeChatUser} onClose={() => setActiveChatUser(null)} />
+                    )}
+                </AnimatePresence>
+
                 {/* Toast Notification */}
                 <AnimatePresence>
                     {showToast && <Toast message={toastMessage} onClose={() => setShowToast(false)} />}
@@ -399,5 +633,13 @@ export default function StartupOwnerPage() {
 
             </div>
         </div>
+    );
+}
+
+export default function StartupOwnerPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen bg-black text-white flex items-center justify-center">Loading...</div>}>
+            <StartupOwnerPageContent />
+        </Suspense>
     );
 }

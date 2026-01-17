@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X, User, Shield, LogOut } from "lucide-react";
+import { Menu, X, User, Shield, LogOut, Plane, Landmark } from "lucide-react";
+
+
 import { motion, AnimatePresence } from "framer-motion";
+import ServiceProvidersModal from "@/components/ServiceProvidersModal";
 
 export default function Navbar() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isServicesOpen, setIsServicesOpen] = useState(false);
 
     return (
         <nav className="w-full py-6 px-8 flex justify-between items-center backdrop-blur-md bg-black/30 fixed top-0 z-50 border-b border-white/10">
@@ -19,6 +23,9 @@ export default function Navbar() {
                 <Link href="/events/find-team" className="hover:text-neon-cyan transition-colors">Find Team</Link>
                 <Link href="/events/networking" className="hover:text-neon-cyan transition-colors">Networking</Link>
                 <Link href="/wallet" className="hover:text-neon-cyan transition-colors">Wallet</Link>
+                <button onClick={() => setIsServicesOpen(true)} className="hover:text-neon-cyan transition-colors flex items-center gap-1">
+                    <Plane size={16} /> Travel
+                </button>
                 <Link href="/profile" className="hover:text-neon-cyan transition-colors text-neon-purple font-bold">Profile</Link>
             </div>
 
@@ -81,6 +88,25 @@ export default function Navbar() {
                                     Profile
                                 </Link>
 
+                                <button
+                                    onClick={() => { setIsServicesOpen(true); setIsMenuOpen(false); }}
+                                    className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2"
+                                >
+                                    <Plane size={16} />
+                                    Travel & Services
+                                </button>
+
+                                <Link
+                                    href="/government-benefits"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => setIsMenuOpen(false)}
+                                    className="px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2"
+                                >
+                                    <Landmark size={16} />
+                                    Government Benefits & policies update
+                                </Link>
+
                                 <div className="border-t border-white/10 mt-2 pt-2">
                                     <button className="w-full text-left px-4 py-2 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg flex items-center gap-2 transition-colors">
                                         <LogOut size={16} />
@@ -92,6 +118,7 @@ export default function Navbar() {
                     </AnimatePresence>
                 </div>
             </div>
+            <ServiceProvidersModal isOpen={isServicesOpen} onClose={() => setIsServicesOpen(false)} />
         </nav>
     );
 }

@@ -186,15 +186,21 @@ export default function FindTeamPage() {
     };
 
     const handleConnect = (name: string) => {
+        console.log("Attempting to connect with:", name);
         const participant = participants.find(p => p.name === name);
         if (participant) {
-            const existingTeam = JSON.parse(localStorage.getItem('myTeam') || '[]');
-            if (!existingTeam.find((p: any) => p.name === name)) {
-                const newTeam = [...existingTeam, participant];
-                localStorage.setItem('myTeam', JSON.stringify(newTeam));
-                setRequestStatus(`Successfully added ${name} to your Team! 🚀`);
-            } else {
-                setRequestStatus(`${name} is already in your team!`);
+            try {
+                const existingTeam = JSON.parse(localStorage.getItem('myTeam') || '[]');
+                if (!existingTeam.find((p: any) => p.name === name)) {
+                    const newTeam = [...existingTeam, participant];
+                    localStorage.setItem('myTeam', JSON.stringify(newTeam));
+                    setRequestStatus(`Successfully added ${name} to your Team! 🚀`);
+                } else {
+                    setRequestStatus(`${name} is already in your team!`);
+                }
+            } catch (e) {
+                console.error("Error in handleConnect:", e);
+                setRequestStatus("Error adding team member.");
             }
             setTimeout(() => setRequestStatus(null), 3000);
         }

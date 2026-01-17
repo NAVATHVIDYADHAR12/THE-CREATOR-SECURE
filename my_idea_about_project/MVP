@@ -491,10 +491,21 @@ Verification Logic Only: Fuzzy matching search for manual entry fallback.
 
 Q&A Assistant (RAG), Resume Writer, LinkedIn Post Generator (All premium tools).
 
+3.7 Govt Benefits
+Aggegated Policy Feed, Basic Eligibility Matching.
+Automated Application Assistance (Phase 2).
+
+3.8 Secure Vault
+"My File History" (Private Uploads). Secure Viewer for Market Content.
+Advanced DRM, P2P Sharing (Phase 2).
+
+3.9 Travel & Services
+Basic "From-To" Search, Booking History (Local), Wallet Deduction.
+Full AI Autonomous Booking (Phase 2).
+
 5.0 UI/UX
-
 Organizer Event Builder (Simplified), Student Dashboard (My Events/Passes), Dedicated Gate Verify Mobile App UI.
-
+**Admin Panel** (Right Sidebar), Login Page with Video Backgrounds.
 Full Neon Tech theme implementation, Advanced Analytics Dashboard.
 
 MVP Success Criteria: The platform successfully hosts a pilot event where participants register, pay, receive a secure QR pass, and are verified offline at the gate with an average queue time of <5 seconds.

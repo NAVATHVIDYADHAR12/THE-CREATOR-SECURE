@@ -17,7 +17,8 @@ import {
     Award,
     UserPlus,
     Bot,
-    Bell
+    Bell,
+    Plane
 } from "lucide-react";
 
 export default function Home() {
@@ -92,6 +93,11 @@ export default function Home() {
             description: "Free tier smart reminder. Tracks daily tasks, names, events, and conversations to help you remember everything easily.",
             icon: Bell,
         },
+        {
+            title: "Travel & Services",
+            description: "Book tickets (train, bus, flight) for students & participants traveling to hackathons, summits, and events. AI booking feature for automate ticket booking at best at custom time and day with best price.",
+            icon: Plane,
+        },
     ];
 
     return (
@@ -99,8 +105,41 @@ export default function Home() {
             <Navbar />
             <Hero />
 
-            <section className="py-20 px-4 relative">
-                <div className="max-w-6xl mx-auto">
+            <section className="py-20 px-4 relative overflow-hidden">
+                {/* Galaxy Background - Positioned relative to section, behind everything */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-[40%] w-[600px] h-[600px] md:w-[1500px] md:h-[1500px] opacity-60 pointer-events-none z-0 mix-blend-screen">
+                    <img
+                        src="/Loop Space GIF by xponentialdesign.gif"
+                        alt="Galaxy Background"
+                        className="w-full h-full object-contain animate-pulse-slow"
+                    />
+                </div>
+
+                {/* Global Network - Bottom Left */}
+                <div className="absolute bottom-[20px] left-0 w-full h-[500px] md:h-[900px] opacity-40 pointer-events-none z-0 mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)]">
+                    <video
+                        src="/globalNetwork.mp4"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="w-full h-full object-cover"
+                    />
+                </div>
+
+                {/* Network - Bottom Right */}
+                <div className="absolute bottom-[calc(10%_+_162px)] -right-[5%] w-[400px] h-[400px] md:w-[700px] md:h-[700px] opacity-30 pointer-events-none z-0 mix-blend-screen [mask-image:radial-gradient(circle,black_50%,transparent_100%)]">
+                    <video
+                        src="/network.mp4"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="w-full h-full object-cover"
+                    />
+                </div>
+
+                <div className="max-w-6xl mx-auto relative z-10">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-5xl font-bold mb-4">
                             Powering the{" "}

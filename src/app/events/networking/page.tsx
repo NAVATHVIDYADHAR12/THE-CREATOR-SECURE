@@ -136,7 +136,11 @@ export default function NetworkingPage() {
     }, [searchQuery, selectedInterest, activeTab]);
 
     const handleConnect = (id: number) => {
-        setConnectionStates(prev => ({ ...prev, [id]: "pending" }));
+        console.log("Connect clicked for ID:", id);
+        setConnectionStates(prev => {
+            if (prev[id]) return prev; // Prevent re-update if already pending/connected
+            return { ...prev, [id]: "pending" };
+        });
     };
 
     const handleGenerateIcebreaker = (peer: typeof peers[0]) => {

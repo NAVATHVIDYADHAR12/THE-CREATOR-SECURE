@@ -1,5 +1,6 @@
 {
+  "/page": "app/page.js",
   "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
-  "/meetup-marketplace/page": "app/meetup-marketplace/page.js",
-  "/page": "app/page.js"
+  "/government-benefits/page": "app/government-benefits/page.js",
+  "/api/gov-chatbot/route": "app/api/gov-chatbot/route.js"
 }

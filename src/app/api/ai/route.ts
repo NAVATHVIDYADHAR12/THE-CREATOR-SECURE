@@ -3,19 +3,21 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
     try {
-        const { prompt } = await req.json();
-        if (!prompt) {
+        const { message, history } = await req.json(); // Accept message from frontend
+        if (!message) {
             return NextResponse.json(
-                { error: "Prompt is required" },
+                { error: "Message is required" },
                 { status: 400 }
             );
         }
 
-        const response = await generateAIResponse(prompt);
+        // Pass history to the agent
+        const response = await generateAIResponse(message, history || []);
         return NextResponse.json({ response });
-    } catch (error) {
+    } catch (error: any) {
+        console.error("AI Route Error:", error);
         return NextResponse.json(
-            { error: "Internal Server Error" },
+            { error: error.message || "Internal Server Error" },
             { status: 500 }
         );
     }

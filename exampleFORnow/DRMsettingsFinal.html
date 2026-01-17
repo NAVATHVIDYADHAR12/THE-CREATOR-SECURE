@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DRM Settings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+        /* --- Global Theme Styles from Landing Page --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            scroll-behavior: smooth;
+            background: #000;
+            overflow-x: hidden;
+            cursor: none;
+            min-height: 100vh;
+            position: relative;
+            color: #e9d5ff; /* Default text color for the theme */
+        }
+
+        /* Custom Cursor */
+        .cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(147, 51, 234, 0.5);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.1s ease;
+            backdrop-filter: blur(2px);
+        }
+
+        .cursor-follower {
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.15s ease;
+        }
+
+        a, button, input, select, .clickable {
+            cursor: none;
+        }
+
+        /* Animated Gradient Background */
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-gradient {
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb, #f5576c, #667eea);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        /* Glassmorphism Effects */
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Glow Effects */
+        .glow {
+            box-shadow: 0 0 40px rgba(147, 51, 234, 0.5),
+                        0 0 80px rgba(147, 51, 234, 0.3),
+                        inset 0 0 20px rgba(147, 51, 234, 0.1);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 20px rgba(147, 51, 234, 0.5),
+                        0 0 40px rgba(147, 51, 234, 0.3);
+        }
+
+        /* Enhanced Dropdown */
+        .has-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translate(-50%, 20px) scale(0.95);
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid #9333ea33;
+            border-radius: 15px;
+            padding: 19px;
+            box-shadow: 0 20px 60px rgba(147, 51, 234, 0.3);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            min-width: 420px;
+            max-width: 85vw;
+            max-height: 600px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .has-dropdown:hover .dropdown {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, 10px) scale(1);
+        }
+
+        .dropdown a {
+            padding: 14px 18px;
+            border-radius: 16px;
+            background: rgba(147, 51, 234, 0.1);
+            color: #e9d5ff;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .dropdown a:hover {
+            background: rgba(147, 51, 234, 0.2);
+            border-color: rgba(147, 51, 234, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(147, 51, 234, 0.3);
+        }
+
+        /* Button Styles */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px; /* Slightly smaller for this form */
+            border-radius: 100px;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: none;
+            outline: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 150px;
+            text-align: center;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(147, 51, 234, 0.4);
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e9d5ff;
+            padding: 12px 24px;
+            border-radius: 100px;
+            border: 2px solid rgba(147, 51, 234, 0.3);
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-ghost:hover {
+            background: rgba(147, 51, 234, 0.2);
+            border-color: rgba(147, 51, 234, 0.6);
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(147, 51, 234, 0.3);
+        }
+
+        /* Input/Select Styles (Theme Adaptation) */
+        .form-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(147, 51, 234, 0.2);
+            border-radius: 15px;
+            padding: 12px 20px; /* Adjusted padding */
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+            cursor: none;
+        }
+
+        .form-input:focus {
+            border-color: rgba(147, 51, 234, 0.6);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(147, 51, 234, 0.3);
+        }
+
+        /* Style for Select elements to look good on a dark background */
+        select.form-input {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23e9d5ff'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2em;
+            padding-right: 3rem;
+        }
+        
+        select.form-input option {
+            background: #111;
+            color: white;
+        }
+
+        /* --- DRM Card Overrides --- */
+        .card-container {
+            width: 100%;
+            max-width: 960px; /* Slightly wider than the original 880px for more breathing room */
+            padding: 40px;
+            margin: 0 20px;
+        }
+
+        h1 {
+            color: #fff; /* White title */
+            margin: 0 0 8px;
+            font-size: 2.25rem; /* text-3xl */
+            font-weight: 700;
+        }
+        
+        p.lead {
+            margin: 0 0 24px;
+            color: #a78bfa; /* Purple lead text */
+            font-size: 1.125rem;
+        }
+        
+        label {
+            color: #e9d5ff; /* Light purple label text */
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .tiny, small, .note {
+            color: #a78bfa; /* Lighter purple for small text/notes */
+            opacity: 0.8;
+            display: block;
+            margin-top: 6px;
+        }
+
+        /* Original Layout Styles (adapted to theme) */
+        .row{display:flex;gap:30px;flex-wrap:wrap;}
+        .col{flex:1;min-width:380px;}
+        .field{margin-bottom:20px;}
+        .actions{display:flex;gap:15px;justify-content:flex-end;margin-top:20px}
+        
+        @media (max-width: 768px) {
+            .row {
+                flex-direction: column;
+                gap: 0;
+            }
+            .col {
+                min-width: 100%;
+            }
+            .card-container {
+                padding: 20px;
+                margin: 0 10px;
+            }
+            h1 {
+                font-size: 1.75rem;
+            }
+        }
+
+        /* Particle Container */
+        #particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            animation: floatUp 10s linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: translateY(100vh) scale(0);
+            }
+            10% {
+                opacity: 1;
+                transform: translateY(90vh) scale(1);
+            }
+            90% {
+                opacity: 1;
+                transform: translateY(10vh) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(0) scale(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-black text-white">
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+
+    <div id="particles-container"></div>
+
+    <canvas id="threeCanvas" style="position: fixed; top: 0; left: 0; z-index: 0; width: 100%; height: 100%;"></canvas>
+
+    <header id="mainHeader" class="fixed w-full z-50 transition-all duration-500 p-6 glass-dark">
+        <div class="container mx-auto flex justify-between items-center max-w-7xl">
+            <a href="landingPage.html" id="logo" class="text-2xl md:text-3xl font-bold text-transparent bg-clip-text animated-gradient hover:scale-110 transition-transform duration-300 z-fix">
+                <span class="text-glow">⚡</span> Secure Creator Studio
+            </a>
+            <nav id="mainNav" class="flex items-center space-x-6">
+                <div class="has-dropdown">
+                    <a href="#home" class="text-purple-200 hover:text-white font-medium transition-all duration-300 hover:text-glow">Home</a>
+                    <div class="dropdown">
+                        <a href="landingPageExperiment.html"><span class="mr-2">🏠</span> Home Page</a>
+                        <a href="featuresBlog.html"><span class="mr-2">📰</span> Features & Blog</a>
+                        <a href="MAINpage.html"><span class="mr-2">🤝</span> WorkSpace Sharing</a>
+                        <a href="drm.html"><span class="mr-2">🔐</span> DRM Security</a>
+                        <a href="watermark.html"><span class="mr-2">💧</span> Add Watermark</a>
+                        <a href="projects.html"><span class="mr-2">📂</span> Projects</a>
+                        <a href="feedback.html"><span class="mr-2">💬</span> Feedback</a>
+                        <a href="bookCall.html"><span class="mr-2">📞</span> Book a Call</a>
+                        <a href="recordedCalls.html"><span class="mr-2">🎥</span> Recorded Calls</a>
+                        <a href="plans.html"><span class="mr-2">💳</span> Plans</a>
+                        <a href="signup.html"><span class="mr-2">📝</span> Sign Up</a>
+                        <a href="wallet.html"><span class="mr-2">👛</span> Wallet</a>
+                        <a href="summary.html"><span class="mr-2">📊</span> Summary</a>
+                    </div>
+                </div>
+                <a href="#features" class="text-purple-200 hover:text-white font-medium transition-all duration-300 hover:text-glow">Features</a>
+                <a href="#pricing" class="text-purple-200 hover:text-white font-medium transition-all duration-300 hover:text-glow">Pricing</a>
+                <a href="MAINpage.html" class="btn-primary">Dashboard</a>
+                <a href="#contact" class="text-purple-200 hover:text-white font-medium transition-all duration-300 hover:text-glow">Contact</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="min-h-screen flex items-center justify-center py-32">
+        <div class="card-container glass-dark rounded-3xl glow relative z-10">
+            <h1>DRM Settings</h1>
+            <p class="lead">Set client-side protections and watermark appearance. Settings are stored locally (localStorage) so the viewer page will read them.</p>
+
+            <div class="row">
+                <div class="col">
+                    <div class="field">
+                        <label>Disable right-click (context menu)</label>
+                        <select id="disableRightClick" class="form-input">
+                            <option value="false">Off</option>
+                            <option value="true">On</option>
+                        </select>
+                        <small>Blocks the context menu in the viewer. Not foolproof.</small>
+                    </div>
+
+                    <div class="field">
+                        <label>Block common keyboard shortcuts</label>
+                        <select id="blockKeys" class="form-input">
+                            <option value="false">Off</option>
+                            <option value="true">On</option>
+                        </select>
+                        <small>Attempts to intercept Ctrl+S, Ctrl+P, Ctrl+C, PrintScreen — browser-limited.</small>
+                    </div>
+
+                    <div class="field">
+                        <label>Hide content when tab is not visible (focus lost)</label>
+                        <select id="hideOnBlur" class="form-input">
+                            <option value="true">On</option>
+                            <option value="false">Off</option>
+                        </select>
+                        <small>When user switches tabs/apps the viewer hides content and shows a blocking overlay.</small>
+                    </div>
+
+                    <div class="field">
+                        <label>Attempt PrintScreen detection</label>
+                        <select id="detectPrint" class="form-input">
+                            <option value="true">On</option>
+                            <option value="false">Off</option>
+                        </select>
+                        <small>Browsers can't reliably fire PrintScreen; this is a best-effort detection.</small>
+                    </div>
+                </div>
+
+                <div class="col">
+                    <div class="field">
+                        <label>Watermark type</label>
+                        <select id="wmType" class="form-input">
+                            <option value="text">Text</option>
+                            <option value="image">Image</option>
+                        </select>
+                    </div>
+
+                    <div class="field" id="textBox">
+                        <label>Watermark text</label>
+                        <input id="wmText" type="text" placeholder="e.g., Confidential - {user}@example.com" class="form-input" />
+                        <small>Use {user} token to substitute username if you plan to add that server-side later.</small>
+                    </div>
+
+                    <div class="field" id="imageBox" style="display:none">
+                        <label>Watermark image (optional)</label>
+                        <input id="wmImageFile" type="file" accept="image/*" class="form-input" />
+                        <small>Uploaded image will be used as a watermark overlay if selected.</small>
+                    </div>
+
+                    <div class="field">
+                        <label>Font size (px)</label>
+                        <input id="wmSize" type="number" value="28" min="8" max="120" class="form-input" />
+                    </div>
+
+                    <div class="field">
+                        <label>Opacity (0-1)</label>
+                        <input id="wmOpacity" type="number" value="0.6" min="0.05" max="1" step="0.05" class="form-input" />
+                    </div>
+
+                    <div class="field">
+                        <label>Tile watermark (repeat across entire video/image)</label>
+                        <select id="wmRepeat" class="form-input">
+                            <option value="false">Off</option>
+                            <option value="true">On</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label>Position (only used when not tiled)</label>
+                        <select id="wmPosition" class="form-input">
+                            <option value="bottom-right">Bottom-right</option>
+                            <option value="bottom-left">Bottom-left</option>
+                            <option value="top-right">Top-right</option>
+                            <option value="top-left">Top-left</option>
+                            <option value="center">Center</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn-ghost" id="resetBtn">Reset</button>
+                <button class="btn-primary" id="saveBtn">Save settings & Open Viewer</button>
+            </div>
+
+            <p class="note">Notes: client-side protections are deterrents — for strong protection use server-side DRM + forensic watermarking. See README comments in the code for integration tips.</p>
+        </div>
+    </main>
+
+    <script>
+        // --- Custom Cursor Logic ---
+        const cursor = document.querySelector('.cursor');
+        const follower = document.querySelector('.cursor-follower');
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.transform = `translate(${e.clientX - 10}px, ${e.clientY - 10}px)`;
+            follower.style.transform = `translate(${e.clientX - 4}px, ${e.clientY - 4}px)`;
+        });
+
+        document.querySelectorAll('a, button, input, select, .clickable, .form-input').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.style.width = '40px';
+                cursor.style.height = '40px';
+                cursor.style.border = '2px solid rgba(255, 255, 255, 0.8)';
+            });
+            el.addEventListener('mouseleave', () => {
+                cursor.style.width = '20px';
+                cursor.style.height = '20px';
+                cursor.style.border = '2px solid rgba(147, 51, 234, 0.5)';
+            });
+        });
+
+        // --- Three.js Background Animation ---
+        const canvas = document.getElementById('threeCanvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        camera.position.z = 5;
+
+        const geometry = new THREE.IcosahedronGeometry(1, 1);
+        const material = new THREE.MeshPhongMaterial({
+            color: 0x9333ea,
+            wireframe: false,
+            shininess: 50,
+            specular: 0xffffff,
+            transparent: true,
+            opacity: 0.8
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
+
+        const ambientLight = new THREE.AmbientLight(0x404040, 5);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xa55eea, 10, 100);
+        pointLight.position.set(5, 5, 5);
+        scene.add(pointLight);
+
+        const pointLight2 = new THREE.PointLight(0xdb2777, 8, 100);
+        pointLight2.position.set(-5, -5, -5);
+        scene.add(pointLight2);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            mesh.rotation.x += 0.001;
+            mesh.rotation.y += 0.002;
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- Particle Generation (CSS-based) ---
+        const particlesContainer = document.getElementById('particles-container');
+        for (let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            particle.style.left = `${Math.random() * 100}vw`;
+            particle.style.animationDelay = `${Math.random() * 10}s`;
+            particle.style.animationDuration = `${10 + Math.random() * 10}s`;
+            particlesContainer.appendChild(particle);
+        }
+        
+        // --- Header Scroll Logic ---
+        const mainHeader = document.getElementById('mainHeader');
+        
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                mainHeader.classList.add('shadow-xl', 'backdrop-blur-md');
+            } else {
+                mainHeader.classList.remove('shadow-xl', 'backdrop-blur-md');
+            }
+        });
+        
+        // Smooth scroll for navigation (keep for navbar links)
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                if (this.getAttribute('href').length > 1) { 
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }
+            });
+        });
+    </script>
+    
+    <script>
+        // Helper: default settings
+        const defaultSettings = {
+            disableRightClick: true,
+            blockKeys: true,
+            hideOnBlur: true,
+            detectPrint: true,
+            wmType: 'text',
+            wmText: 'CONFIDENTIAL',
+            wmSize: 28,
+            wmOpacity: 0.6,
+            wmRepeat: false,
+            wmPosition: 'bottom-right',
+            wmImageDataUrl: null
+        };
+
+        // Load settings into controls
+        function loadControls() {
+            const s = JSON.parse(localStorage.getItem('drm_settings') || JSON.stringify(defaultSettings));
+            document.getElementById('disableRightClick').value = String(s.disableRightClick);
+            document.getElementById('blockKeys').value = String(s.blockKeys);
+            document.getElementById('hideOnBlur').value = String(s.hideOnBlur);
+            document.getElementById('detectPrint').value = String(s.detectPrint);
+            document.getElementById('wmType').value = s.wmType;
+            document.getElementById('wmText').value = s.wmText;
+            document.getElementById('wmSize').value = s.wmSize;
+            document.getElementById('wmOpacity').value = s.wmOpacity;
+            document.getElementById('wmRepeat').value = String(s.wmRepeat);
+            document.getElementById('wmPosition').value = s.wmPosition;
+            // toggle display
+            toggleWmType();
+        }
+
+        function toggleWmType(){
+            const type = document.getElementById('wmType').value;
+            document.getElementById('textBox').style.display = type === 'text' ? '' : 'none';
+            document.getElementById('imageBox').style.display = type === 'image' ? '' : 'none';
+        }
+
+        document.getElementById('wmType').addEventListener('change', toggleWmType);
+
+        // Save settings to localStorage
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const s = {
+                disableRightClick: document.getElementById('disableRightClick').value === 'true',
+                blockKeys: document.getElementById('blockKeys').value === 'true',
+                hideOnBlur: document.getElementById('hideOnBlur').value === 'true',
+                detectPrint: document.getElementById('detectPrint').value === 'true',
+                wmType: document.getElementById('wmType').value,
+                wmText: document.getElementById('wmText').value || defaultSettings.wmText,
+                wmSize: Number(document.getElementById('wmSize').value || defaultSettings.wmSize),
+                wmOpacity: Number(document.getElementById('wmOpacity').value || defaultSettings.wmOpacity),
+                wmRepeat: document.getElementById('wmRepeat').value === 'true',
+                wmPosition: document.getElementById('wmPosition').value,
+                wmImageDataUrl: localStorage.getItem('drm_settings_wm_image') || null
+            };
+            localStorage.setItem('drm_settings', JSON.stringify(s));
+            window.open('viewer.html','_blank');
+        });
+
+        // Reset
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (!confirm('Reset to default settings?')) return;
+            localStorage.removeItem('drm_settings');
+            localStorage.removeItem('drm_settings_wm_image');
+            loadControls();
+        });
+
+        // Handle watermark image upload and store base64 in localStorage
+        const imgInput = document.getElementById('wmImageFile');
+        imgInput.addEventListener('change', (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                localStorage.setItem('drm_settings_wm_image', reader.result);
+                alert('Watermark image saved to local settings. Click "Save settings" to persist.')
+            };
+            reader.readAsDataURL(f);
+        });
+
+        // On load, populate controls
+        loadControls();
+    </script>
+</body>
+</html>

@@ -239,6 +239,48 @@ Resume Writer (ATS compliant), LinkedIn Post Generator, GitHub Automation Planne
 
 Mandatory: These actions require token payment.
 
+3.7 Government Benefits & Policies (Information Microservice)
+
+Responsibility
+Aggregates and personalizes government scholarship and policy updates for students.
+
+Implementation Details
+Data Model:
+policy_id, title, description, eligibility_criteria (JSON), application_link, category (Scholarship/Internship/Grant).
+Personalization Engine:
+Matches student profile (caste, income, region) with policy eligibility using AI.
+Notification:
+Alerts students about relevant new schemes.
+
+3.8 Secure Vault & Content (Storage Microservice)
+
+Responsibility
+Securely stores and manages user documents and digital assets.
+
+Implementation Details
+Vault Upload:
+"My File History" section allowing direct upload of files without watermarks (Private Vault).
+Secure Content Viewer:
+"Market" category for viewing protected/purchased content with DRM/Watermarking.
+Storage:
+Encrypted S3 buckets. Users can organize files into folders.
+Permissions:
+Granular access control (Private/Shared/Public).
+
+3.9 Travel & Services (Booking Microservice)
+
+Responsibility
+Handles travel bookings for event attendees and general services.
+
+Implementation Details
+AI Booking Agent:
+"From" and "To" destination selection.
+Automated "Cheap and Best" recommendation engine for Bus/Train.
+Booking History:
+View and delete past bookings. Local persistence of history.
+Wallet Integration:
+Seamless deduction from student wallet for bookings. Notifications for status updates.
+
 4. Detailed Workflows (Antigravity Agent Sequence)
 
 Flow A: Student Registration & Pass Issuance (Payment-First)
@@ -299,7 +341,17 @@ Final State: Student profile displays Certificate ID and download link.
 
 5. UI/UX Design Specifications (Figma-Ready)
 
-A. Organizer Dashboard – Event Builder
+5. UI/UX Design Specifications (Figma-Ready)
+
+A. Main Navigation & Admin Panel
+
+Admin Panel View:
+Accessed via Right Sidebar.
+Provides centralized control for Organizers and Admins.
+Includes "Upload file without watermark" / "Quick Upload to Vault" actions.
+Dashboard for managing events, users, and content.
+
+B. Organizer Dashboard – Event Builder
 
 Component/Feature
 

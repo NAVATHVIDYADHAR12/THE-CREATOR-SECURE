@@ -17,7 +17,7 @@ export default function Hero() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8 }}
                 >
-                    <h2 className="text-neon-cyan font-mono text-lg mb-4 tracking-widest uppercase">
+                    <h2 className="text-neon-cyan font-mono text-lg mb-1 mt-3 tracking-widest uppercase">
                         Welcome to the Future
                     </h2>
                 </motion.div>

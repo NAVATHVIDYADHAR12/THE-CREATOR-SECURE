@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🔒 Universal Watermark & DRM Upload</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --accent: #00d4ff;
+      --accent-secondary: #7c3aed;
+      --accent-gradient: linear-gradient(135deg, #00d4ff 0%, #7c3aed 100%);
+      --muted: #64748b;
+      --chat-accent: #06b6d4;
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #131318;
+      --bg-tertiary: #1a1a24;
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --border-primary: rgba(255, 255, 255, 0.1);
+      --shadow-primary: 0 8px 32px rgba(0, 212, 255, 0.15);
+      --shadow-secondary: 0 4px 16px rgba(124, 58, 237, 0.1);
+      --glow-primary: 0 0 20px rgba(0, 212, 255, 0.3);
+      --glow-secondary: 0 0 30px rgba(124, 58, 237, 0.2);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Animated background with particles */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 30%, rgba(0, 212, 255, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(124, 58, 237, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 40% 80%, rgba(0, 212, 255, 0.02) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -1;
+      animation: backgroundShift 20s ease-in-out infinite alternate;
+    }
+
+    @keyframes backgroundShift {
+      0% { 
+        background: 
+          radial-gradient(circle at 20% 30%, rgba(0, 212, 255, 0.03) 0%, transparent 50%),
+          radial-gradient(circle at 80% 70%, rgba(124, 58, 237, 0.03) 0%, transparent 50%);
+      }
+      100% { 
+        background: 
+          radial-gradient(circle at 70% 40%, rgba(0, 212, 255, 0.04) 0%, transparent 50%),
+          radial-gradient(circle at 30% 60%, rgba(124, 58, 237, 0.04) 0%, transparent 50%);
+      }
+    }
+
+    /* Header styles */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 60px;
+      background: rgba(26, 26, 36, 0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-primary);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: 700;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .logo::before {
+      content: '🔒';
+      font-size: 20px;
+      animation: logoFloat 3s ease-in-out infinite, logoPulse 2s ease-in-out infinite alternate;
+      transform-origin: center;
+      display: inline-block;
+    }
+
+    .logo:hover::before {
+      animation: logoSpin 0.8s ease-in-out, logoFloat 3s ease-in-out infinite, logoPulse 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-3px) scale(1.05); }
+    }
+
+    @keyframes logoPulse {
+      0% { opacity: 0.8; }
+      100% { opacity: 1; filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.6)); }
+    }
+
+    @keyframes logoSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.2); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    nav {
+      display: flex;
+      gap: 32px;
+    }
+
+    nav a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 14px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+    }
+
+    nav a:hover,
+    nav a.active {
+      color: var(--text-primary);
+      background: rgba(0, 212, 255, 0.1);
+    }
+
+    /* Main container */
+    main {
+      min-height: calc(100vh - 80px);
+      padding: 40px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* Glass containers */
+    .glass-container {
+      background: rgba(26, 26, 36, 0.4);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-primary);
+      border-radius: 16px;
+      padding: 32px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .glass-container:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-primary);
+      border-color: rgba(0, 212, 255, 0.3);
+    }
+
+    /* Upload section */
+    .upload-section {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .upload-section h1 {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .upload-section p {
+      color: var(--text-secondary);
+      font-size: 16px;
+      margin-bottom: 32px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* Upload area */
+    .upload-area {
+      border: 2px dashed var(--border-primary);
+      border-radius: 16px;
+      padding: 60px 40px;
+      background: rgba(26, 26, 36, 0.2);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .upload-area:hover {
+      border-color: var(--accent);
+      background: rgba(0, 212, 255, 0.05);
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.7;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Form controls */
+    .form-row {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 16px 20px;
+      border: 1px solid var(--border-primary);
+      border-radius: 12px;
+      background: rgba(26, 26, 36, 0.5);
+      color: var(--text-primary);
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+    }
+
+    /* Color picker styling */
+    .color-picker {
+      width: 100%;
+      height: 50px;
+      border: 1px solid var(--border-primary);
+      border-radius: 12px;
+      background: rgba(26, 26, 36, 0.5);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .color-picker:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 16px 32px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: white;
+      box-shadow: var(--shadow-primary);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-primary), var(--glow-primary);
+    }
+
+    .btn-secondary {
+      background: rgba(26, 26, 36, 0.8);
+      color: var(--text-primary);
+      border: 1px solid var(--border-primary);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(26, 26, 36, 1);
+      border-color: var(--accent);
+    }
+
+    /* Switch toggle */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 60px;
+      height: 34px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(100, 116, 139, 0.3);
+      border: 1px solid var(--border-primary);
+      transition: all 0.3s ease;
+      border-radius: 34px;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: '';
+      height: 26px;
+      width: 26px;
+      left: 4px;
+      bottom: 3px;
+      background: white;
+      transition: all 0.3s ease;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    input:checked + .slider {
+      background: var(--accent-gradient);
+      border-color: var(--accent);
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(26px);
+    }
+
+    /* File preview */
+    .file-preview-container {
+      background: rgba(19, 19, 24, 0.6);
+      border-radius: 16px;
+      border: 1px solid var(--border-primary);
+      padding: 24px;
+      margin: 20px 0;
+      backdrop-filter: blur(8px);
+    }
+
+    .document-viewer {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* Chat interface */
+    .chat-container {
+      background: rgba(19, 19, 24, 0.6);
+      border-radius: 16px;
+      border: 1px solid var(--border-primary);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: var(--accent-gradient);
+      padding: 20px;
+      color: white;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header::before {
+      content: '🤖';
+      font-size: 24px;
+    }
+
+    .chat-messages {
+      height: 300px;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message {
+      padding: 16px 20px;
+      border-radius: 16px;
+      max-width: 80%;
+      word-wrap: break-word;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: var(--accent-gradient);
+      color: white;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: rgba(26, 26, 36, 0.8);
+      border: 1px solid var(--border-primary);
+      color: var(--text-primary);
+    }
+
+    .chat-input {
+      padding: 20px;
+      border-top: 1px solid var(--border-primary);
+      display: flex;
+      gap: 12px;
+      background: rgba(26, 26, 36, 0.3);
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 16px 20px;
+      border: 1px solid var(--border-primary);
+      border-radius: 12px;
+      background: rgba(26, 26, 36, 0.5);
+      color: var(--text-primary);
+    }
+
+    /* Status messages */
+    .status-success {
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+
+    /* Loading animation */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: var(--accent);
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Watermark overlay for videos */
+    .watermark-overlay {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: bold;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Video container for watermark positioning */
+    .video-container {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      header { padding: 16px 20px; }
+      main { padding: 20px; }
+      nav { display: none; }
+      .form-row { flex-direction: column; }
+      .glass-container { padding: 20px; }
+    }
+
+  </style>
+<base target="_blank">
+</head>
+<body>
+  <header>
+    <a href="#" class="logo">Universal Watermark & DRM Upload</a>
+    <nav>
+      <a href="landingPageExperiment.html">Home</a>
+      <a href="#" class="active">Upload</a>
+      <a href="DashBOARDpage.html">Dashboard</a>
+      <a href="#">Settings</a>
+      <a href="#">Help</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="upload-section">
+      <h1>🔒 Universal Watermark & DRM Upload</h1>
+      <p>Upload ANY file type - Images, Videos, PowerPoint, PDF, Word, Excel, Audio - and apply professional watermarks!</p>
+    </div>
+
+    <div class="glass-container">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">⬆</div>
+        <h3 style="margin-bottom: 8px; color: var(--text-primary);">Upload ANY file</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 16px;">Images • Videos • PowerPoint • PDF • Word • Excel • Audio</p>
+        <input type="file" id="fileInput" style="display: none;" accept="*/*">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('fileInput').click();">
+          📁 Browse All Files
+        </button>
+      </div>
+
+      <div class="form-row" style="margin-top: 32px;">
+        <div class="form-group">
+          <label for="watermarkText">Watermark Text</label>
+          <input type="text" id="watermarkText" class="form-control" placeholder="Enter watermark text" value="© CONFIDENTIAL 2025">
+        </div>
+        <div class="form-group">
+          <label for="watermarkImage">Or Upload Watermark Image</label>
+          <input type="file" id="watermarkImage" class="form-control" accept="image/*">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="watermarkColor">Watermark Color</label>
+          <input type="color" id="watermarkColor" class="color-picker" value="#ffffff">
+        </div>
+        <div class="form-group">
+          <label for="fontSize">Font Size: <span id="fontSizeValue">24</span>px</label>
+          <input type="range" id="fontSize" class="form-control" min="10" max="100" value="24">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="position">Position</label>
+          <select id="position" class="form-control">
+            <option value="bottom-right">Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+            <option value="center">Center</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="opacity">Opacity: <span id="opacityValue">0.7</span></label>
+          <input type="range" id="opacity" class="form-control" min="0.1" max="1" step="0.1" value="0.7">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Repeat Watermark</label>
+          <div style="margin-top: 8px;">
+            <label class="switch">
+              <input type="checkbox" id="repeatWatermark">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top: 32px; justify-content: space-between;">
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" id="applyWatermark">
+            🎨 Apply Watermark
+          </button>
+          <button type="button" class="btn btn-secondary" id="downloadWatermarked">
+            💾 Download Watermarked
+          </button>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" id="saveUpload">
+            ☁️ Save & Upload
+          </button>
+          <button type="button" class="btn btn-secondary" id="uploadVideoBtn" style="display: none;">
+            🎥 Upload Video
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-container">
+      <h3 style="margin-bottom: 20px; color: var(--text-primary);">📁 File Preview & Watermark Result</h3>
+      <div id="filePreview">
+        <p style="color: var(--text-secondary); text-align: center; padding: 40px;">No file uploaded yet</p>
+      </div>
+
+      <div id="watermarkPreview" class="file-preview-container" style="display: none;">
+        <h4 style="color: var(--accent); margin-bottom: 16px; text-align: center;">✨ Watermarked Result</h4>
+        <div id="watermarkResult"></div>
+      </div>
+    </div>
+
+    <div class="chat-container">
+      <div class="chat-header">
+        <span>UniversalAI Assistant</span>
+        <small style="opacity: 0.8; margin-left: auto;">Ask about watermarking ANY file type!</small>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="message assistant">
+          <p>🚀 Hello! I can help you watermark ANY file type - videos, PowerPoint, PDFs, Word docs, Excel sheets, audio files, and more! Upload your file and I'll show you how to protect it.</p>
+        </div>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Ask about watermarking videos, PPT, PDF..." maxlength="500">
+        <button type="button" class="btn btn-primary" id="sendMessage">
+          Send
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Global variables
+    let uploadedFile = null;
+    let originalImage = null;
+    let watermarkedCanvas = null;
+    let originalVideoUrl = null;
+    let videoWatermarkData = null;
+
+    // File type detection
+    const fileTypeMap = {
+      'image/jpeg': { icon: '🖼️', name: 'JPEG Image' },
+      'image/png': { icon: '🖼️', name: 'PNG Image' },
+      'image/gif': { icon: '🖼️', name: 'GIF Image' },
+      'image/webp': { icon: '🖼️', name: 'WebP Image' },
+      'video/mp4': { icon: '🎬', name: 'MP4 Video' },
+      'video/webm': { icon: '🎬', name: 'WebM Video' },
+      'video/avi': { icon: '🎬', name: 'AVI Video' },
+      'video/quicktime': { icon: '🎬', name: 'MOV Video' },
+      'video/x-msvideo': { icon: '🎬', name: 'AVI Video' },
+      'audio/mp3': { icon: '🎵', name: 'MP3 Audio' },
+      'audio/wav': { icon: '🎵', name: 'WAV Audio' },
+      'application/pdf': { icon: '📄', name: 'PDF Document' },
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { icon: '📝', name: 'Word Document' },
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation': { icon: '📊', name: 'PowerPoint' },
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { icon: '📈', name: 'Excel Spreadsheet' },
+      'text/plain': { icon: '📃', name: 'Text File' },
+      'application/zip': { icon: '🗜️', name: 'ZIP Archive' }
+    };
+
+    // DOM elements
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const filePreview = document.getElementById('filePreview');
+    const watermarkPreview = document.getElementById('watermarkPreview');
+    const watermarkResult = document.getElementById('watermarkResult');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const uploadVideoBtn = document.getElementById('uploadVideoBtn');
+
+    // File upload handling
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = 'var(--accent)';
+      uploadArea.style.background = 'rgba(0, 212, 255, 0.1)';
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.style.borderColor = 'var(--border-primary)';
+      uploadArea.style.background = 'rgba(26, 26, 36, 0.2)';
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = 'var(--border-primary)';
+      uploadArea.style.background = 'rgba(26, 26, 36, 0.2)';
+
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    uploadArea.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    // File selection handler
+    function handleFileSelect(file) {
+      uploadedFile = file;
+      const fileInfo = getFileInfo(file);
+      showFilePreview(file, fileInfo);
+      
+      // Show/hide Upload Video button based on file type
+      if (file.type.startsWith('video/')) {
+        uploadVideoBtn.style.display = 'inline-flex';
+      } else {
+        uploadVideoBtn.style.display = 'none';
+      }
+      
+      addMessage(`📁 ${fileInfo.name} uploaded successfully! File size: ${(file.size / 1024 / 1024).toFixed(2)} MB. Ready for watermarking!`, 'assistant');
+    }
+
+    // Get file info
+    function getFileInfo(file) {
+      const type = file.type;
+      if (fileTypeMap[type]) {
+        return fileTypeMap[type];
+      }
+
+      const extension = file.name.split('.').pop().toLowerCase();
+      return {
+        icon: '📎',
+        name: `${extension.toUpperCase()} File`
+      };
+    }
+
+    // Show file preview
+    function showFilePreview(file, fileInfo) {
+      const mainType = file.type.split('/')[0];
+
+      if (mainType === 'image') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          originalImage = new Image();
+          originalImage.onload = () => {
+            filePreview.innerHTML = `
+              <div style="text-align: center;">
+                <img src="${e.target.result}" alt="Preview" style="max-width: 300px; max-height: 200px; border-radius: 12px; box-shadow: var(--shadow-primary);">
+                <p style="margin-top: 16px; color: var(--text-primary); font-weight: 500;">${fileInfo.icon} ${file.name}</p>
+                <p style="color: var(--text-secondary); font-size: 14px;">${(file.size / 1024 / 1024).toFixed(2)} MB • ${fileInfo.name}</p>
+                <div class="status-success" style="margin-top: 16px;">✓ Image ready for watermarking!</div>
+              </div>
+            `;
+          };
+          originalImage.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else if (mainType === 'video') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          originalVideoUrl = e.target.result;
+          filePreview.innerHTML = `
+            <div style="text-align: center;">
+              <video controls style="max-width: 400px; max-height: 250px; border-radius: 12px;">
+                <source src="${e.target.result}" type="${file.type}">
+              </video>
+              <p style="margin-top: 16px; color: var(--text-primary); font-weight: 500;">${fileInfo.icon} ${file.name}</p>
+              <p style="color: var(--text-secondary); font-size: 14px;">${(file.size / 1024 / 1024).toFixed(2)} MB • ${fileInfo.name}</p>
+              <div class="status-success" style="margin-top: 16px;">✓ Video ready for watermarking!</div>
+            </div>
+          `;
+        };
+        reader.readAsDataURL(file);
+      } else if (mainType === 'audio') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          filePreview.innerHTML = `
+            <div style="text-align: center;">
+              <div style="background: rgba(26, 26, 36, 0.8); border-radius: 16px; padding: 30px; max-width: 400px; margin: 0 auto;">
+                <div style="font-size: 64px; margin-bottom: 20px;">${fileInfo.icon}</div>
+                <audio controls style="width: 100%;">
+                  <source src="${e.target.result}" type="${file.type}">
+                </audio>
+              </div>
+              <p style="margin-top: 16px; color: var(--text-primary); font-weight: 500;">${file.name}</p>
+              <p style="color: var(--text-secondary); font-size: 14px;">${(file.size / 1024 / 1024).toFixed(2)} MB • ${fileInfo.name}</p>
+              <div class="status-success" style="margin-top: 16px;">✓ Audio ready for watermarking!</div>
+            </div>
+          `;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        filePreview.innerHTML = `
+          <div style="text-align: center;">
+            <div class="document-viewer">
+              <div style="font-size: 64px; margin-bottom: 16px;">${fileInfo.icon}</div>
+              <h3 style="color: var(--text-primary); margin-bottom: 12px;">${file.name}</h3>
+              <p style="color: var(--text-secondary); margin-bottom: 16px;">${fileInfo.name}</p>
+              <div style="background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); padding: 16px; border-radius: 8px;">
+                <p style="color: var(--accent); font-weight: 500;">📋 File Information</p>
+                <p style="color: var(--text-secondary); font-size: 14px;">Size: ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                <p style="color: var(--text-secondary); font-size: 14px;">Type: ${fileInfo.name}</p>
+              </div>
+            </div>
+            <div class="status-success" style="margin-top: 16px;">✓ Document ready for watermarking!</div>
+          </div>
+        `;
+      }
+    }
+
+    // Apply watermark
+    document.getElementById('applyWatermark').addEventListener('click', () => {
+      const button = document.getElementById('applyWatermark');
+      const originalText = button.textContent;
+
+      if (!uploadedFile) {
+        button.innerHTML = '❌ No File Selected';
+        button.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.style.background = '';
+        }, 2000);
+        return;
+      }
+
+      button.innerHTML = '<span class="loading"></span> Applying Watermark...';
+      button.disabled = true;
+
+      setTimeout(() => {
+        applyWatermarkToFile();
+        button.textContent = '✨ Watermark Applied!';
+        button.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.disabled = false;
+          button.style.background = '';
+        }, 3000);
+      }, 1500);
+    });
+
+    // Apply watermark to file
+    function applyWatermarkToFile() {
+      const watermarkText = document.getElementById('watermarkText').value || '© CONFIDENTIAL 2025';
+      const fileInfo = getFileInfo(uploadedFile);
+      const mainType = uploadedFile.type.split('/')[0];
+
+      let result = '';
+
+      if (mainType === 'image' && originalImage) {
+        result = createWatermarkedImage();
+      } else if (mainType === 'video') {
+        result = createWatermarkedVideo();
+      } else if (mainType === 'audio') {
+        result = createWatermarkedAudio();
+      } else {
+        result = createWatermarkedDocument();
+      }
+
+      watermarkResult.innerHTML = result;
+      watermarkPreview.style.display = 'block';
+      watermarkPreview.scrollIntoView({ behavior: 'smooth' });
+
+      addMessage(`✨ Watermark successfully applied to your ${fileInfo.name}! The file now has "${watermarkText}" protection applied.`, 'assistant');
+    }
+
+    // Create watermarked image
+    function createWatermarkedImage() {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = originalImage.width;
+      canvas.height = originalImage.height;
+      ctx.drawImage(originalImage, 0, 0);
+
+      const watermarkText = document.getElementById('watermarkText').value;
+      const fontSize = parseInt(document.getElementById('fontSize').value);
+      const position = document.getElementById('position').value;
+      const opacity = parseFloat(document.getElementById('opacity').value);
+      const color = document.getElementById('watermarkColor').value;
+
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2;
+      ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+
+      const textMetrics = ctx.measureText(watermarkText);
+      let x, y;
+
+      switch (position) {
+        case 'top-left':
+          x = 20; y = fontSize + 10;
+          break;
+        case 'top-right':
+          x = canvas.width - textMetrics.width - 20; y = fontSize + 10;
+          break;
+        case 'bottom-left':
+          x = 20; y = canvas.height - 20;
+          break;
+        case 'bottom-right':
+          x = canvas.width - textMetrics.width - 20; y = canvas.height - 20;
+          break;
+        case 'center':
+          x = (canvas.width - textMetrics.width) / 2; y = canvas.height / 2;
+          break;
+      }
+
+      ctx.strokeText(watermarkText, x, y);
+      ctx.fillText(watermarkText, x, y);
+
+      // Store canvas for download
+      watermarkedCanvas = canvas;
+      const resultImg = canvas.toDataURL();
+
+      return `
+        <div style="text-align: center;">
+          <h4 style="color: var(--accent); margin-bottom: 16px;">🎨 Watermarked Image</h4>
+          <img src="${resultImg}" style="max-width: 100%; max-height: 400px; border-radius: 12px; box-shadow: var(--shadow-primary);">
+          <div style="margin-top: 16px; padding: 16px; background: rgba(16, 185, 129, 0.1); border-radius: 8px;">
+            <p style="color: #10b981; font-weight: 500;">✓ Watermark Applied Successfully!</p>
+            <p style="color: var(--text-secondary); font-size: 14px;">Your image is now protected with: "${watermarkText}"</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Create watermarked video
+    function createWatermarkedVideo() {
+      const watermarkText = document.getElementById('watermarkText').value;
+      const position = document.getElementById('position').value;
+      const opacity = parseFloat(document.getElementById('opacity').value);
+      const fontSize = parseInt(document.getElementById('fontSize').value);
+      const color = document.getElementById('watermarkColor').value;
+
+      let positionStyle = '';
+      switch (position) {
+        case 'top-left':
+          positionStyle = 'top: 20px; left: 20px;';
+          break;
+        case 'top-right':
+          positionStyle = 'top: 20px; right: 20px;';
+          break;
+        case 'bottom-left':
+          positionStyle = 'bottom: 60px; left: 20px;';
+          break;
+        case 'bottom-right':
+          positionStyle = 'bottom: 60px; right: 20px;';
+          break;
+        case 'center':
+          positionStyle = 'top: 50%; left: 50%; transform: translate(-50%, -50%);';
+          break;
+      }
+
+      // Store watermark data for later use
+      videoWatermarkData = {
+        text: watermarkText,
+        position: positionStyle,
+        opacity: opacity,
+        fontSize: fontSize,
+        color: color,
+        videoType: uploadedFile.type
+      };
+
+      // Create watermarked video preview
+      return `
+        <div style="text-align: center;">
+          <h4 style="color: var(--accent); margin-bottom: 16px;">🎬 Watermarked Video</h4>
+          <div class="video-container" style="position: relative; max-width: 400px; margin: 0 auto;">
+            <video controls style="max-width: 100%; max-height: 300px; border-radius: 12px;">
+              <source src="${originalVideoUrl}" type="${uploadedFile.type}">
+              Your browser does not support the video tag.
+            </video>
+            <div class="watermark-overlay" style="${positionStyle} position: absolute; z-index: 10; opacity: ${opacity}; font-size: ${fontSize}px; color: ${color}; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7); pointer-events: none; font-weight: bold;">
+              ${watermarkText}
+            </div>
+          </div>
+          <div style="margin-top: 16px; padding: 16px; background: rgba(16, 185, 129, 0.1); border-radius: 8px;">
+            <p style="color: #10b981; font-weight: 500;">✓ Video Watermark Applied!</p>
+            <p style="color: var(--text-secondary); font-size: 14px;">Your video now displays: "${watermarkText}"</p>
+            <p style="color: var(--text-secondary); font-size: 12px; margin-top: 8px;">Supported formats: MP4, MOV, WebM, AVI</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Create watermarked audio
+    function createWatermarkedAudio() {
+      const watermarkText = document.getElementById('watermarkText').value;
+
+      return `
+        <div style="text-align: center;">
+          <h4 style="color: var(--accent); margin-bottom: 16px;">🎵 Watermarked Audio</h4>
+          <div style="background: rgba(26, 26, 36, 0.8); border-radius: 16px; padding: 30px; position: relative; max-width: 400px; margin: 0 auto;">
+            <div style="font-size: 48px; margin-bottom: 20px;">🎵</div>
+            <audio controls style="width: 100%;">
+              <source src="${originalVideoUrl}" type="${uploadedFile.type}">
+            </audio>
+            <div style="position: absolute; top: 10px; right: 15px; background: rgba(0, 212, 255, 0.8); color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;">
+              ${watermarkText}
+            </div>
+          </div>
+          <div style="margin-top: 16px; padding: 16px; background: rgba(16, 185, 129, 0.1); border-radius: 8px;">
+            <p style="color: #10b981; font-weight: 500;">✓ Audio Metadata Watermarked!</p>
+            <p style="color: var(--text-secondary); font-size: 14px;">Audio file tagged with: "${watermarkText}"</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Create watermarked document
+    function createWatermarkedDocument() {
+      const fileInfo = getFileInfo(uploadedFile);
+      const watermarkText = document.getElementById('watermarkText').value;
+
+      return `
+        <div style="text-align: center;">
+          <h4 style="color: var(--accent); margin-bottom: 16px;">${fileInfo.icon} Watermarked ${fileInfo.name}</h4>
+          <div style="background: rgba(26, 26, 36, 0.8); border-radius: 16px; padding: 30px; position: relative; max-width: 400px; margin: 0 auto;">
+            <div style="font-size: 64px; margin-bottom: 20px;">${fileInfo.icon}</div>
+            <h3 style="color: var(--text-primary); margin-bottom: 12px;">${uploadedFile.name}</h3>
+            <div style="background: rgba(0, 212, 255, 0.2); border: 2px dashed var(--accent); padding: 20px; border-radius: 8px; position: relative;">
+              <div style="position: absolute; top: -10px; left: 10px; background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold;">
+                WATERMARKED
+              </div>
+              <p style="color: var(--accent); font-weight: bold; margin-bottom: 8px;">🔒 PROTECTED DOCUMENT</p>
+              <p style="color: var(--text-primary); font-size: 14px; margin-bottom: 12px;">${watermarkText}</p>
+              <p style="color: var(--text-secondary); font-size: 12px;">This document has been digitally watermarked for protection</p>
+            </div>
+          </div>
+          <div style="margin-top: 16px; padding: 16px; background: rgba(16, 185, 129, 0.1); border-radius: 8px;">
+            <p style="color: #10b981; font-weight: 500;">✓ Document Watermarked!</p>
+            <p style="color: var(--text-secondary); font-size: 14px;">Your ${fileInfo.name} is now protected with digital watermarking</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Download functionality
+    document.getElementById('downloadWatermarked').addEventListener('click', () => {
+      const button = document.getElementById('downloadWatermarked');
+      const originalText = button.textContent;
+
+      if (watermarkPreview.style.display === 'none') {
+        button.innerHTML = '❌ Apply Watermark First!';
+        button.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.style.background = '';
+        }, 2000);
+        addMessage('Please apply watermark first! 🎨', 'assistant');
+        return;
+      }
+
+      button.innerHTML = '<span class="loading"></span> Preparing Download...';
+      button.disabled = true;
+
+      setTimeout(() => {
+        const fileInfo = getFileInfo(uploadedFile);
+        const watermarkText = document.getElementById('watermarkText').value;
+        
+        if (watermarkedCanvas && uploadedFile.type.startsWith('image/')) {
+          // For images, download the actual watermarked canvas
+          const link = document.createElement('a');
+          link.download = `watermarked_${uploadedFile.name}`;
+          link.href = watermarkedCanvas.toDataURL('image/png');
+          link.click();
+          
+          addMessage(`✅ Watermarked ${fileInfo.name} downloaded successfully!`, 'assistant');
+        } else {
+          // For other file types, create a demonstration file
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = 800;
+          canvas.height = 600;
+          
+          // Create a sample watermarked document representation
+          ctx.fillStyle = '#1a1a24';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 24px Inter';
+          ctx.textAlign = 'center';
+          ctx.fillText('WATERMARKED DOCUMENT', canvas.width/2, 100);
+          
+          ctx.font = '16px Inter';
+          ctx.fillText(`Original File: ${uploadedFile.name}`, canvas.width/2, 150);
+          ctx.fillText(`File Type: ${fileInfo.name}`, canvas.width/2, 180);
+          ctx.fillText(`Size: ${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`, canvas.width/2, 210);
+          ctx.fillText(`Watermark: ${watermarkText}`, canvas.width/2, 250);
+          
+          const link = document.createElement('a');
+          link.download = `watermarked_${uploadedFile.name.split('.')[0]}_preview.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          
+          addMessage(`✅ Watermarked preview of ${fileInfo.name} downloaded successfully!`, 'assistant');
+        }
+        
+        button.textContent = '✅ Downloaded!';
+        button.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+        
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.disabled = false;
+          button.style.background = '';
+        }, 3000);
+      }, 1500);
+    });
+
+    // Enhanced Save & Upload functionality with Dashboard integration
+    document.getElementById('saveUpload').addEventListener('click', () => {
+      const button = document.getElementById('saveUpload');
+      const originalText = button.textContent;
+
+      if (watermarkPreview.style.display === 'none') {
+        button.innerHTML = '❌ Apply Watermark First!';
+        button.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.style.background = '';
+        }, 2000);
+        addMessage('Please apply watermark first before saving! 🎨', 'assistant');
+        return;
+      }
+
+      button.innerHTML = '<span class="loading"></span> Saving to Cloud...';
+      button.disabled = true;
+
+      setTimeout(() => {
+        saveWatermarkedFile();
+        
+        button.textContent = '✅ Saved to Cloud!';
+        button.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+        
+        addMessage(`☁️ Your watermarked file has been securely saved to the cloud with watermark protection. You can view it now in your dashboard!`, 'assistant');
+        
+        // Add option to go to dashboard
+        setTimeout(() => {
+          const dashboardBtn = document.createElement('button');
+          dashboardBtn.className = 'btn btn-primary';
+          dashboardBtn.innerHTML = '📱 View in Dashboard';
+          dashboardBtn.style.marginLeft = '10px';
+          dashboardBtn.onclick = () => {
+            window.open('DashBOARDpage.html', '_blank');
+          };
+          button.parentNode.appendChild(dashboardBtn);
+          
+          setTimeout(() => {
+            if (dashboardBtn.parentNode) {
+              dashboardBtn.parentNode.removeChild(dashboardBtn);
+            }
+          }, 5000);
+        }, 1000);
+        
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.disabled = false;
+          button.style.background = '';
+        }, 3000);
+      }, 2000);
+    });
+
+    // Upload Video button functionality - NOW PROPERLY CONNECTED TO DASHBOARD
+    document.getElementById('uploadVideoBtn').addEventListener('click', () => {
+      const button = document.getElementById('uploadVideoBtn');
+      const originalText = button.textContent;
+
+      if (watermarkPreview.style.display === 'none') {
+        button.innerHTML = '❌ Apply Watermark First!';
+        button.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.style.background = '';
+        }, 2000);
+        addMessage('Please apply watermark first before uploading video! 🎨', 'assistant');
+        return;
+      }
+
+      if (!uploadedFile || !uploadedFile.type.startsWith('video/')) {
+        button.innerHTML = '❌ Video File Required!';
+        button.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.style.background = '';
+        }, 2000);
+        addMessage('Please upload a video file first! 🎬', 'assistant');
+        return;
+      }
+
+      button.innerHTML = '<span class="loading"></span> Uploading Video...';
+      button.disabled = true;
+
+      setTimeout(() => {
+        // Save video specifically for dashboard display
+        const fileInfo = getFileInfo(uploadedFile);
+        const watermarkText = document.getElementById('watermarkText').value;
+        const position = document.getElementById('position').value;
+        const opacity = parseFloat(document.getElementById('opacity').value);
+        const fontSize = parseInt(document.getElementById('fontSize').value);
+        const color = document.getElementById('watermarkColor').value;
+        
+        // Store watermarked video for dashboard display
+        const watermarkedData = {
+          fileName: uploadedFile.name,
+          fileType: uploadedFile.type,
+          fileSize: uploadedFile.size,
+          watermarkText: watermarkText,
+          watermarkSettings: {
+            position: position,
+            opacity: opacity,
+            fontSize: fontSize,
+            color: color
+          },
+          timestamp: new Date().toISOString(),
+          fileInfo: fileInfo,
+          content: originalVideoUrl,
+          displayType: 'video'
+        };
+
+        // Save to localStorage for dashboard access
+        localStorage.setItem('latestWatermarkedFile', JSON.stringify(watermarkedData));
+        
+        // Also add to history
+        const history = JSON.parse(localStorage.getItem('watermarkedFileHistory') || '[]');
+        history.unshift(watermarkedData); // Add to beginning
+        if (history.length > 10) history.pop(); // Keep only last 10 files
+        localStorage.setItem('watermarkedFileHistory', JSON.stringify(history));
+        
+        button.textContent = '✅ Video Uploaded!';
+        button.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+        
+        addMessage(`🎬 Your watermarked video has been uploaded successfully! The video "${uploadedFile.name}" is now protected with "${watermarkText}" and ready to view in your dashboard!`, 'assistant');
+        
+        // Enhanced dashboard navigation with auto-display
+        setTimeout(() => {
+          const dashboardBtn = document.createElement('button');
+          dashboardBtn.className = 'btn btn-primary';
+          dashboardBtn.innerHTML = '📱 View Video in Dashboard';
+          dashboardBtn.style.marginLeft = '10px';
+          dashboardBtn.onclick = () => {
+            // Open dashboard in same tab to ensure proper video display
+            window.location.href = 'DashBOARDpage.html';
+          };
+          button.parentNode.appendChild(dashboardBtn);
+          
+          // Auto-navigate to dashboard after 3 seconds if no action
+          setTimeout(() => {
+            if (confirm('Your watermarked video is ready! Would you like to view it in the Dashboard now?')) {
+              window.location.href = 'DashBOARDpage.html';
+            }
+          }, 3000);
+          
+          setTimeout(() => {
+            if (dashboardBtn.parentNode) {
+              dashboardBtn.parentNode.removeChild(dashboardBtn);
+            }
+          }, 5000);
+        }, 1000);
+        
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.disabled = false;
+          button.style.background = '';
+        }, 3000);
+      }, 2000);
+    });
+
+    // Generic function to save watermarked file
+    function saveWatermarkedFile() {
+      const fileInfo = getFileInfo(uploadedFile);
+      const watermarkText = document.getElementById('watermarkText').value;
+      const position = document.getElementById('position').value;
+      const opacity = parseFloat(document.getElementById('opacity').value);
+      const fontSize = parseInt(document.getElementById('fontSize').value);
+      const color = document.getElementById('watermarkColor').value;
+      
+      // Store watermarked content for dashboard display
+      const watermarkedData = {
+        fileName: uploadedFile.name,
+        fileType: uploadedFile.type,
+        fileSize: uploadedFile.size,
+        watermarkText: watermarkText,
+        watermarkSettings: {
+          position: position,
+          opacity: opacity,
+          fontSize: fontSize,
+          color: color
+        },
+        timestamp: new Date().toISOString(),
+        fileInfo: fileInfo
+      };
+
+      // Handle different file types for dashboard display
+      if (uploadedFile.type.startsWith('image/') && watermarkedCanvas) {
+        // For images, store the canvas data
+        watermarkedData.content = watermarkedCanvas.toDataURL();
+        watermarkedData.displayType = 'image';
+      } else if (uploadedFile.type.startsWith('video/')) {
+        // For videos, store the file data with watermark info
+        watermarkedData.content = originalVideoUrl;
+        watermarkedData.displayType = 'video';
+        
+        // Add video-specific watermark data
+        if (videoWatermarkData) {
+          watermarkedData.videoWatermark = videoWatermarkData;
+        }
+        
+        // Handle specific video formats
+        if (uploadedFile.type === 'video/mp4' || 
+            uploadedFile.type === 'video/quicktime' || 
+            uploadedFile.type === 'video/x-msvideo' ||
+            uploadedFile.type === 'video/webm') {
+          watermarkedData.videoFormat = uploadedFile.type.split('/')[1];
+        }
+      } else if (uploadedFile.type.startsWith('audio/')) {
+        // For audio files
+        watermarkedData.content = originalVideoUrl;
+        watermarkedData.displayType = 'audio';
+      } else {
+        // For other file types (documents, etc.)
+        watermarkedData.displayType = 'document';
+        watermarkedData.content = null; // Will show document preview in dashboard
+      }
+
+      // Save to localStorage for dashboard access
+      localStorage.setItem('latestWatermarkedFile', JSON.stringify(watermarkedData));
+      
+      // Also add to history
+      const history = JSON.parse(localStorage.getItem('watermarkedFileHistory') || '[]');
+      history.unshift(watermarkedData); // Add to beginning
+      if (history.length > 10) history.pop(); // Keep only last 10 files
+      localStorage.setItem('watermarkedFileHistory', JSON.stringify(history));
+    }
+
+    // Range input updates
+    document.getElementById('fontSize').addEventListener('input', (e) => {
+      document.getElementById('fontSizeValue').textContent = e.target.value;
+    });
+
+    document.getElementById('opacity').addEventListener('input', (e) => {
+      document.getElementById('opacityValue').textContent = e.target.value;
+    });
+
+    // Chat functionality
+    function addMessage(text, sender) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}`;
+      messageDiv.innerHTML = `<p>${text}</p>`;
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Chat input handling
+    document.getElementById('sendMessage').addEventListener('click', () => {
+      const input = document.getElementById('chatInput');
+      const message = input.value.trim();
+      
+      if (message) {
+        addMessage(message, 'user');
+        input.value = '';
+        
+        // Simulate AI response
+        setTimeout(() => {
+          let response = '';
+          if (message.toLowerCase().includes('watermark') || message.toLowerCase().includes('file')) {
+            response = "I can help you apply professional watermarks to any file type! Just upload your file, configure your watermark settings, and click 'Apply Watermark'. The system supports images, videos, documents, and more!";
+          } else if (message.toLowerCase().includes('dashboard')) {
+            response = "You can view all your watermarked files in the Dashboard! Just click the 'Save & Upload' button after applying a watermark, then go to the Dashboard to see your protected files.";
+          } else if (message.toLowerCase().includes('video')) {
+            response = "For videos, use the 'Upload Video' button to specifically save watermarked videos to your dashboard. This ensures optimal video display with proper watermark positioning!";
+          } else {
+            response = "I'm here to help with all your watermarking needs! Feel free to ask about any file type, security features, or the watermarking process.";
+          }
+          addMessage(response, 'assistant');
+        }, 1000);
+      }
+    });
+
+    // Enter key support for chat
+    document.getElementById('chatInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById('sendMessage').click();
+      }
+    });
+  </script>
+</body>
+</html>
