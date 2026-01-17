@@ -3,10 +3,11 @@ import { SYSTEM_PROMPT } from "./system-prompt";
 
 const apiKey = process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
-// Use the same model configuration as the other working file
-// Temporary fallback for testing if env is stubborn
-const fallbackKey = "YOUR_API_KEY_HERE";
-const finalApiKey = apiKey || fallbackKey;
+// API key must be set via environment variables
+if (!apiKey) {
+    console.warn("Warning: GEMINI_API_KEY environment variable is not set");
+}
+const finalApiKey = apiKey || "";
 const genAI = new GoogleGenerativeAI(finalApiKey);
 
 export async function generateAIResponse(prompt: string, history: Array<{ role: string, parts: string[] }> = []) {
