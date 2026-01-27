@@ -3,5 +3,6 @@
   "/CreatorSecure/page": "app/CreatorSecure/page.js",
   "/CreatorSecure/search/page": "app/CreatorSecure/search/page.js",
   "/CreatorSecure/zoom/page": "app/CreatorSecure/zoom/page.js",
-  "/CreatorSecure/zoom/[roomId]/page": "app/CreatorSecure/zoom/[roomId]/page.js"
+  "/CreatorSecure/zoom/[roomId]/page": "app/CreatorSecure/zoom/[roomId]/page.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js"
 }

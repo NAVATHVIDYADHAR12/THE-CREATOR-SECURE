@@ -76,6 +76,7 @@ export default function MeetingRoomPage() {
     const [participants] = useState(['You', 'Guest User']);
     const [showDRMOverlay, setShowDRMOverlay] = useState(false);
     const [recordingSaved, setRecordingSaved] = useState(false);
+    const [autoRecordingStarted, setAutoRecordingStarted] = useState(false);
 
     const { drmEnabled, drmSettings } = useDRMProtection();
 
@@ -114,6 +115,48 @@ export default function MeetingRoomPage() {
         }
         return () => clearInterval(interval);
     }, [isRecording]);
+
+    // AUTO-RECORDING: Start recording automatically when stream is ready
+    useEffect(() => {
+        if (stream && !autoRecordingStarted && !isRecording) {
+            // Small delay to ensure stream is fully ready
+            const timer = setTimeout(() => {
+                console.log('🎬 Auto-recording started...');
+
+                recordedChunksRef.current = [];
+                recordingStartTimeRef.current = Date.now();
+
+                try {
+                    const mediaRecorder = new MediaRecorder(stream, {
+                        mimeType: 'video/webm;codecs=vp9'
+                    });
+
+                    mediaRecorder.ondataavailable = (event) => {
+                        if (event.data.size > 0) {
+                            recordedChunksRef.current.push(event.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+                        if (blob.size > 0) {
+                            await handleSaveRecording(blob);
+                        }
+                    };
+
+                    mediaRecorder.start(1000);
+                    mediaRecorderRef.current = mediaRecorder;
+                    setIsRecording(true);
+                    setRecordingTime(0);
+                    setAutoRecordingStarted(true);
+                } catch (err) {
+                    console.error('Failed to start auto-recording:', err);
+                }
+            }, 1000);
+
+            return () => clearTimeout(timer);
+        }
+    }, [stream, autoRecordingStarted, isRecording]);
 
     // Enhanced DRM Protection with Aggressive Screenshot Blocking
     useEffect(() => {
@@ -401,6 +444,21 @@ export default function MeetingRoomPage() {
                 )}
             </AnimatePresence>
 
+            {/* Auto-Recording Started Notification */}
+            <AnimatePresence>
+                {autoRecordingStarted && isRecording && recordingTime < 5 && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 50 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 50 }}
+                        className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-purple-600/90 backdrop-blur-sm px-6 py-3 rounded-xl flex items-center gap-3 shadow-lg border border-purple-400/30"
+                    >
+                        <Circle className="w-4 h-4 fill-red-500 animate-pulse" />
+                        <span className="font-medium">🎬 Auto-Recording started! Your meeting will be saved to History.</span>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             {/* Main Video Area */}
             <main className="flex-1 flex flex-col p-4">
                 {/* Room Info Bar */}
@@ -423,7 +481,10 @@ export default function MeetingRoomPage() {
                                 className="flex items-center gap-2 bg-red-600/20 text-red-400 px-3 py-1.5 rounded-full border border-red-500/30"
                             >
                                 <Circle className="w-3 h-3 fill-red-500 animate-pulse" />
-                                <span className="text-sm font-medium">REC {formatTime(recordingTime)}</span>
+                                <span className="text-sm font-medium">
+                                    {autoRecordingStarted && <span className="text-red-300 mr-1">AUTO</span>}
+                                    REC {formatTime(recordingTime)}
+                                </span>
                             </motion.div>
                         )}
                         {drmEnabled && (

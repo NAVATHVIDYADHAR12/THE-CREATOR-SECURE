@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import GlobalNavbar from '@/app/CreatorSecure/_components/GlobalNavbar';
-import { Search, Video, Users, MessageSquare, Download, Mic, Shield, Building2, GraduationCap, Briefcase, History, UserPlus, FileVideo, FileText, CheckCircle, Plus, X, DollarSign, Play, Trash2 } from 'lucide-react';
+import { Search, Video, Users, MessageSquare, Download, Mic, Shield, Building2, GraduationCap, Briefcase, History, UserPlus, FileVideo, FileText, CheckCircle, Plus, X, DollarSign, Play, Trash2, RotateCcw, Trash } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getAllRecordings, deleteRecording, ZoomRecording } from '@/app/CreatorSecure/zoom/_utils/recordingsDB';
+import { getAllRecordings, deleteRecording, getTrashRecordings, restoreFromTrash, permanentlyDelete, emptyTrash, ZoomRecording } from '@/app/CreatorSecure/zoom/_utils/recordingsDB';
 
 // Types
 type TabType = 'client' | 'freelancer' | 'student_agency' | 'industrial_agency' | 'join' | 'history';
@@ -127,14 +127,18 @@ export default function SearchPage() {
     const [isRecording, setIsRecording] = useState(false);
     const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
     const [zoomRecordings, setZoomRecordings] = useState<ZoomRecording[]>([]);
+    const [trashRecordings, setTrashRecordings] = useState<ZoomRecording[]>([]);
     const [playingVideo, setPlayingVideo] = useState<string | null>(null);
+    const [historyView, setHistoryView] = useState<'recordings' | 'trash'>('recordings');
 
-    // Fetch Zoom recordings from IndexedDB
+    // Fetch Zoom recordings and trash from IndexedDB
     useEffect(() => {
         const fetchRecordings = async () => {
             try {
                 const recordings = await getAllRecordings();
                 setZoomRecordings(recordings);
+                const trash = await getTrashRecordings();
+                setTrashRecordings(trash);
             } catch (err) {
                 console.error('Failed to fetch recordings:', err);
             }
@@ -143,14 +147,55 @@ export default function SearchPage() {
         if (activeTab === 'history') {
             fetchRecordings();
         }
-    }, [activeTab]);
+    }, [activeTab, historyView]);
 
+    // Move to Recycle Bin
     const handleDeleteRecording = async (id: string) => {
         try {
             await deleteRecording(id);
             setZoomRecordings(prev => prev.filter(r => r.id !== id));
+            // Refresh trash list
+            const trash = await getTrashRecordings();
+            setTrashRecordings(trash);
         } catch (err) {
             console.error('Failed to delete recording:', err);
+        }
+    };
+
+    // Restore from Recycle Bin
+    const handleRestoreRecording = async (id: string) => {
+        try {
+            await restoreFromTrash(id);
+            setTrashRecordings(prev => prev.filter(r => r.id !== id));
+            // Refresh main list
+            const recordings = await getAllRecordings();
+            setZoomRecordings(recordings);
+        } catch (err) {
+            console.error('Failed to restore recording:', err);
+        }
+    };
+
+    // Permanently delete from Recycle Bin
+    const handlePermanentDelete = async (id: string) => {
+        if (confirm('Are you sure you want to permanently delete this recording? This cannot be undone.')) {
+            try {
+                await permanentlyDelete(id);
+                setTrashRecordings(prev => prev.filter(r => r.id !== id));
+            } catch (err) {
+                console.error('Failed to permanently delete recording:', err);
+            }
+        }
+    };
+
+    // Empty entire Recycle Bin
+    const handleEmptyTrash = async () => {
+        if (confirm('Are you sure you want to permanently delete ALL recordings in the Recycle Bin? This cannot be undone.')) {
+            try {
+                await emptyTrash();
+                setTrashRecordings([]);
+            } catch (err) {
+                console.error('Failed to empty trash:', err);
+            }
         }
     };
 
@@ -232,10 +277,36 @@ export default function SearchPage() {
         if (activeTab === 'history') {
             return (
                 <div className="space-y-6">
-                    <h2 className="text-2xl font-bold mb-6">Interaction History</h2>
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-2xl font-bold">Interaction History</h2>
+
+                        {/* Toggle: Recordings vs Recycle Bin */}
+                        <div className="flex items-center gap-2 bg-[#111] p-1 rounded-xl border border-white/10">
+                            <button
+                                onClick={() => setHistoryView('recordings')}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${historyView === 'recordings'
+                                    ? 'bg-purple-600 text-white'
+                                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                    }`}
+                            >
+                                <Video className="w-4 h-4" />
+                                Recordings ({zoomRecordings.length})
+                            </button>
+                            <button
+                                onClick={() => setHistoryView('trash')}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${historyView === 'trash'
+                                    ? 'bg-red-600 text-white'
+                                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                    }`}
+                            >
+                                <Trash className="w-4 h-4" />
+                                Recycle Bin ({trashRecordings.length})
+                            </button>
+                        </div>
+                    </div>
 
                     {/* Zoom Recordings Section */}
-                    {zoomRecordings.length > 0 && (
+                    {historyView === 'recordings' && zoomRecordings.length > 0 && (
                         <div className="mb-8">
                             <h3 className="text-lg font-semibold text-purple-400 mb-4 flex items-center gap-2">
                                 <Video className="w-5 h-5" />
@@ -301,42 +372,124 @@ export default function SearchPage() {
                         </div>
                     )}
 
-                    {/* Mock History Section */}
-                    <div>
-                        <h3 className="text-lg font-semibold text-gray-400 mb-4 flex items-center gap-2">
-                            <History className="w-5 h-5" />
-                            Other Interactions
-                        </h3>
-                        <div className="grid gap-4">
-                            {MOCK_HISTORY.map((item) => (
-                                <motion.div
-                                    key={item.id}
-                                    initial={{ opacity: 0, x: -20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    className="bg-[#111] p-4 rounded-xl border border-white/5 flex items-center justify-between hover:bg-white/5 transition-colors group"
-                                >
-                                    <div className="flex items-center gap-4">
-                                        <div className={`p-3 rounded-lg ${item.type === 'video' ? 'bg-red-500/10 text-red-400' : 'bg-blue-500/10 text-blue-400'}`}>
-                                            {item.type === 'video' ? <FileVideo className="w-6 h-6" /> : <FileText className="w-6 h-6" />}
-                                        </div>
-                                        <div>
-                                            <h3 className="font-bold text-white">{item.type === 'video' ? 'Video Session' : 'Chat Log'} with {item.partner}</h3>
-                                            <p className="text-sm text-gray-500">{item.date} • {item.type === 'video' ? item.duration : 'Transcript'} • {item.size}</p>
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => handleExportChat(item.partner)}
-                                        className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 border border-white/10 transition-colors"
-                                    >
-                                        <Download className="w-4 h-4" />
-                                        Download to Device
-                                    </button>
-                                </motion.div>
-                            ))}
+                    {/* Empty Recordings State */}
+                    {historyView === 'recordings' && zoomRecordings.length === 0 && (
+                        <div className="text-center py-12 bg-[#111] rounded-2xl border border-white/5">
+                            <Video className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+                            <h3 className="text-xl font-bold text-gray-400 mb-2">No Recordings Yet</h3>
+                            <p className="text-gray-500">Start a Zoom meeting and click Record to save your meetings here.</p>
                         </div>
-                    </div>
+                    )}
 
-                    {zoomRecordings.length === 0 && MOCK_HISTORY.length === 0 && (
+                    {/* Recycle Bin Section */}
+                    {historyView === 'trash' && (
+                        <div className="mb-8">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-lg font-semibold text-red-400 flex items-center gap-2">
+                                    <Trash className="w-5 h-5" />
+                                    Recycle Bin ({trashRecordings.length})
+                                </h3>
+                                {trashRecordings.length > 0 && (
+                                    <button
+                                        onClick={handleEmptyTrash}
+                                        className="flex items-center gap-2 px-4 py-2 bg-red-600/10 text-red-400 rounded-lg text-sm hover:bg-red-600/20 border border-red-500/20 transition-colors"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                        Empty Recycle Bin
+                                    </button>
+                                )}
+                            </div>
+
+                            {trashRecordings.length > 0 ? (
+                                <div className="grid gap-4">
+                                    {trashRecordings.map((rec) => (
+                                        <motion.div
+                                            key={rec.id}
+                                            initial={{ opacity: 0, x: -20 }}
+                                            animate={{ opacity: 1, x: 0 }}
+                                            className="bg-[#111] p-4 rounded-xl border border-red-500/10 hover:border-red-500/20 transition-all group"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="p-3 rounded-lg bg-red-500/10 text-red-400">
+                                                        <Trash className="w-6 h-6" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="font-bold text-white">Meeting: {rec.roomId}</h3>
+                                                        <p className="text-sm text-gray-500">
+                                                            Deleted: {rec.deletedAt ? new Date(rec.deletedAt).toLocaleString() : 'Unknown'} •
+                                                            Original: {rec.date} • {rec.duration} • {rec.size}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => handleRestoreRecording(rec.id)}
+                                                        className="flex items-center gap-2 px-4 py-2 bg-green-600/10 text-green-400 rounded-lg text-sm hover:bg-green-600/20 border border-green-500/20 transition-colors"
+                                                    >
+                                                        <RotateCcw className="w-4 h-4" />
+                                                        Restore
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handlePermanentDelete(rec.id)}
+                                                        className="flex items-center gap-2 px-4 py-2 bg-red-600/10 text-red-400 rounded-lg text-sm hover:bg-red-600/20 border border-red-500/20 transition-colors"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                        Delete Forever
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="text-center py-12 bg-[#111] rounded-2xl border border-white/5">
+                                    <Trash className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+                                    <h3 className="text-xl font-bold text-gray-400 mb-2">Recycle Bin is Empty</h3>
+                                    <p className="text-gray-500">Deleted recordings will appear here for recovery.</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Mock History Section - Only show in recordings view */}
+                    {historyView === 'recordings' && (
+                        <div>
+                            <h3 className="text-lg font-semibold text-gray-400 mb-4 flex items-center gap-2">
+                                <History className="w-5 h-5" />
+                                Other Interactions
+                            </h3>
+                            <div className="grid gap-4">
+                                {MOCK_HISTORY.map((item) => (
+                                    <motion.div
+                                        key={item.id}
+                                        initial={{ opacity: 0, x: -20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        className="bg-[#111] p-4 rounded-xl border border-white/5 flex items-center justify-between hover:bg-white/5 transition-colors group"
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className={`p-3 rounded-lg ${item.type === 'video' ? 'bg-red-500/10 text-red-400' : 'bg-blue-500/10 text-blue-400'}`}>
+                                                {item.type === 'video' ? <FileVideo className="w-6 h-6" /> : <FileText className="w-6 h-6" />}
+                                            </div>
+                                            <div>
+                                                <h3 className="font-bold text-white">{item.type === 'video' ? 'Video Session' : 'Chat Log'} with {item.partner}</h3>
+                                                <p className="text-sm text-gray-500">{item.date} • {item.type === 'video' ? item.duration : 'Transcript'} • {item.size}</p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => handleExportChat(item.partner)}
+                                            className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 border border-white/10 transition-colors"
+                                        >
+                                            <Download className="w-4 h-4" />
+                                            Download to Device
+                                        </button>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {historyView === 'recordings' && zoomRecordings.length === 0 && MOCK_HISTORY.length === 0 && (
                         <div className="text-center py-12 text-gray-500">
                             <History className="w-12 h-12 mx-auto mb-4 opacity-30" />
                             <p>No interaction history yet. Start a Zoom call to record sessions!</p>
