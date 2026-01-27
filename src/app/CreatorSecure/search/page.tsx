@@ -1,0 +1,602 @@
+"use client";
+
+import React, { useState } from 'react';
+import GlobalNavbar from '@/app/CreatorSecure/_components/GlobalNavbar';
+import { Search, Video, Users, MessageSquare, Download, Mic, Shield, Building2, GraduationCap, Briefcase, History, UserPlus, FileVideo, FileText, CheckCircle, Plus, X, DollarSign } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+// Types
+type TabType = 'client' | 'freelancer' | 'student_agency' | 'industrial_agency' | 'join' | 'history';
+
+interface Profile {
+    id: string;
+    name: string;
+    role: string;
+    skills: string[];
+    rating: number;
+    hourlyRate?: string;
+    image: string;
+    type: Exclude<TabType, 'join' | 'history'>;
+    verified: boolean;
+}
+
+interface HistoryItem {
+    id: string;
+    type: 'video' | 'chat';
+    partner: string;
+    date: string;
+    duration?: string;
+    size?: string;
+}
+
+const INITIAL_PROFILES: Profile[] = [
+    {
+        id: '1',
+        name: 'Sarah Chen',
+        role: 'Senior React Developer',
+        skills: ['React', 'Node.js', 'Next.js'],
+        rating: 4.9,
+        hourlyRate: '$85/hr',
+        image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+        type: 'freelancer',
+        verified: true
+    },
+    {
+        id: '2',
+        name: 'TechFlow Solutions',
+        role: 'Enterprise Client',
+        skills: ['FinTech', 'HealthTech'],
+        rating: 4.8,
+        image: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=150',
+        type: 'client',
+        verified: true
+    },
+    {
+        id: '3',
+        name: 'UniCode Agency',
+        role: 'Student Dev Agency',
+        skills: ['Web Design', 'Frontend'],
+        rating: 4.5,
+        hourlyRate: '$25/hr',
+        image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=150',
+        type: 'student_agency',
+        verified: false
+    },
+    {
+        id: '4',
+        name: 'CyberSystems Inc',
+        role: 'Industrial Agency',
+        skills: ['Cybersecurity', 'Cloud'],
+        rating: 5.0,
+        hourlyRate: '$150/hr',
+        image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=150',
+        type: 'industrial_agency',
+        verified: true
+    },
+    {
+        id: '5',
+        name: 'Alex Rivera',
+        role: 'Full Stack Freelancer',
+        skills: ['Python', 'Django', 'Vue'],
+        rating: 4.7,
+        hourlyRate: '$60/hr',
+        image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+        type: 'freelancer',
+        verified: true
+    },
+    {
+        id: '6',
+        name: 'NextGen Startups',
+        role: 'Startup Incubator',
+        skills: ['SaaS', 'MVP'],
+        rating: 4.6,
+        image: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=150',
+        type: 'client',
+        verified: true
+    },
+    {
+        id: '7',
+        name: 'CampusCoders',
+        role: 'Student Collective',
+        skills: ['Mobile Apps', 'Flutter'],
+        rating: 4.2,
+        hourlyRate: '$20/hr',
+        image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=150',
+        type: 'student_agency',
+        verified: false
+    }
+];
+
+const MOCK_HISTORY: HistoryItem[] = [
+    { id: '1', type: 'video', partner: 'Sarah Chen', date: 'Oct 24, 2023', duration: '45 min', size: '240 MB' },
+    { id: '2', type: 'chat', partner: 'TechFlow Solutions', date: 'Oct 23, 2023', size: '12 KB' },
+    { id: '3', type: 'video', partner: 'UniCode Agency', date: 'Oct 20, 2023', duration: '22 min', size: '115 MB' },
+    { id: '4', type: 'chat', partner: 'Alex Rivera', date: 'Oct 18, 2023', size: '8 KB' },
+];
+
+export default function SearchPage() {
+    const [activeTab, setActiveTab] = useState<TabType>('client');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [profiles, setProfiles] = useState<Profile[]>(INITIAL_PROFILES);
+    const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
+
+    // Modal States
+    const [isVideoCallOpen, setIsVideoCallOpen] = useState(false);
+    const [isChatOpen, setIsChatOpen] = useState(false);
+    const [isRecording, setIsRecording] = useState(false);
+    const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
+
+    // Registration Form State
+    const [regForm, setRegForm] = useState({
+        name: '',
+        role: '',
+        skills: '',
+        hourlyRate: '',
+        type: 'freelancer' as Profile['type']
+    });
+
+    const filteredProfiles = activeTab !== 'join' && activeTab !== 'history'
+        ? profiles.filter(p =>
+            p.type === activeTab &&
+            (p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                p.skills.some(s => s.toLowerCase().includes(searchQuery.toLowerCase())))
+        )
+        : [];
+
+    // Handlers
+    const handleRegister = (e: React.FormEvent) => {
+        e.preventDefault();
+        const newProfile: Profile = {
+            id: Date.now().toString(),
+            name: regForm.name,
+            role: regForm.role,
+            skills: regForm.skills.split(',').map(s => s.trim()),
+            rating: 5.0, // New users start with 5.0 placeholder
+            hourlyRate: regForm.hourlyRate ? `$${regForm.hourlyRate}/hr` : undefined,
+            image: `https://ui-avatars.com/api/?name=${regForm.name}&background=random`,
+            type: regForm.type,
+            verified: true // Auto-verified for this demo
+        };
+
+        setProfiles([newProfile, ...profiles]);
+        setIsRegistrationOpen(false);
+        setActiveTab(regForm.type); // Switch to the category they joined
+        alert(`Successfully registered as ${regForm.type.replace('_', ' ')}!`);
+
+        // Reset form
+        setRegForm({
+            name: '',
+            role: '',
+            skills: '',
+            hourlyRate: '',
+            type: 'freelancer'
+        });
+    };
+
+    const handleExportChat = (partnerName?: string) => {
+        const name = partnerName || selectedProfile?.name || 'User';
+        const chatHistory = `Transcript...`; // Keeping it short for brevity as logic is same
+        const blob = new Blob([chatHistory], { type: 'text/plain' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `chat-${name}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+    };
+
+    const toggleRecording = () => setIsRecording(!isRecording);
+
+    const renderContent = () => {
+        if (activeTab === 'history') {
+            return (
+                <div className="space-y-6">
+                    <h2 className="text-2xl font-bold mb-6">Interaction History</h2>
+                    <div className="grid gap-4">
+                        {MOCK_HISTORY.map((item) => (
+                            <motion.div
+                                key={item.id}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                className="bg-[#111] p-4 rounded-xl border border-white/5 flex items-center justify-between hover:bg-white/5 transition-colors group"
+                            >
+                                <div className="flex items-center gap-4">
+                                    <div className={`p-3 rounded-lg ${item.type === 'video' ? 'bg-red-500/10 text-red-400' : 'bg-blue-500/10 text-blue-400'}`}>
+                                        {item.type === 'video' ? <FileVideo className="w-6 h-6" /> : <FileText className="w-6 h-6" />}
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-white">{item.type === 'video' ? 'Video Session' : 'Chat Log'} with {item.partner}</h3>
+                                        <p className="text-sm text-gray-500">{item.date} • {item.type === 'video' ? item.duration : 'Transcript'} • {item.size}</p>
+                                    </div>
+                                </div>
+                                <button className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-lg text-sm hover:bg-white/10 border border-white/10 transition-colors">
+                                    <Download className="w-4 h-4" />
+                                    Download to Device
+                                </button>
+                            </motion.div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        if (activeTab === 'join') {
+            return (
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="max-w-2xl mx-auto bg-[#111] p-8 rounded-3xl border border-white/10 text-center relative overflow-hidden"
+                >
+                    <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-purple-500" />
+
+                    <div className="w-20 h-20 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-6 text-blue-500 shadow-xl shadow-blue-500/10">
+                        <Users className="w-10 h-10" />
+                    </div>
+
+                    <h2 className="text-3xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Join the Network</h2>
+                    <p className="text-gray-400 mb-8 max-w-md mx-auto">
+                        Become part of the Verified Network. Access premium clients, secure payment tools, and DRM protection for your work.
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                        <div className="bg-white/5 p-4 rounded-xl border border-white/5 text-left hover:border-blue-500/30 transition-colors">
+                            <CheckCircle className="w-5 h-5 text-green-500 mb-2" />
+                            <h3 className="font-bold mb-1">Verified Badge</h3>
+                            <p className="text-xs text-gray-400">Stand out with verified skills.</p>
+                        </div>
+                        <div className="bg-white/5 p-4 rounded-xl border border-white/5 text-left hover:border-purple-500/30 transition-colors">
+                            <Shield className="w-5 h-5 text-purple-500 mb-2" />
+                            <h3 className="font-bold mb-1">DRM Protection</h3>
+                            <p className="text-xs text-gray-400">Watermark and license your work.</p>
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={() => setIsRegistrationOpen(true)}
+                        className="w-full py-4 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-600/25 transition-all active:scale-[0.98]"
+                    >
+                        Apply Now
+                    </button>
+                    <p className="mt-4 text-xs text-gray-500">Takes less than 5 minutes. No fees to join.</p>
+                </motion.div>
+            );
+        }
+
+        return (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredProfiles.length > 0 ? (
+                    filteredProfiles.map((profile) => (
+                        <motion.div
+                            key={profile.id}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="bg-[#111] border border-white/5 rounded-2xl p-6 hover:border-blue-500/30 transition-all group relative overflow-hidden"
+                        >
+                            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-purple-600/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+
+                            <div className="relative z-10">
+                                <div className="flex justify-between items-start mb-4">
+                                    <img
+                                        src={profile.image}
+                                        alt={profile.name}
+                                        className="w-16 h-16 rounded-xl object-cover border-2 border-white/10"
+                                    />
+                                    {profile.verified && (
+                                        <div className="bg-green-500/10 text-green-400 p-1.5 rounded-lg border border-green-500/20" title="Verified Secure">
+                                            <Shield className="w-4 h-4" />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <h3 className="text-xl font-bold text-white mb-1">{profile.name}</h3>
+                                <p className="text-blue-400 text-sm mb-4 font-medium">{profile.role}</p>
+
+                                <div className="flex flex-wrap gap-2 mb-6">
+                                    {profile.skills.map((skill, i) => (
+                                        <span key={i} className="text-xs bg-white/5 text-gray-300 px-2 py-1 rounded-md border border-white/5">
+                                            {skill}
+                                        </span>
+                                    ))}
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button
+                                        onClick={() => { setSelectedProfile(profile); setIsVideoCallOpen(true); }}
+                                        className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-xl hover:bg-blue-600/20 hover:text-blue-400 transition-colors border border-white/5 group/btn"
+                                        title="Video Call"
+                                    >
+                                        <Video className="w-5 h-5 mb-1 group-hover/btn:scale-110 transition-transform" />
+                                        <span className="text-[10px]">Call</span>
+                                    </button>
+                                    <button
+                                        onClick={() => { setSelectedProfile(profile); setIsChatOpen(true); }}
+                                        className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-xl hover:bg-purple-600/20 hover:text-purple-400 transition-colors border border-white/5 group/btn"
+                                        title="Chat History"
+                                    >
+                                        <MessageSquare className="w-5 h-5 mb-1 group-hover/btn:scale-110 transition-transform" />
+                                        <span className="text-[10px]">Chat</span>
+                                    </button>
+                                    <button
+                                        className="flex flex-col items-center justify-center p-2 bg-white/5 rounded-xl hover:bg-green-600/20 hover:text-green-400 transition-colors border border-white/5 group/btn"
+                                        title="Add to Team"
+                                        onClick={() => alert(`Request sent to ${profile.name}!`)}
+                                    >
+                                        <Users className="w-5 h-5 mb-1 group-hover/btn:scale-110 transition-transform" />
+                                        <span className="text-[10px]">Team</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    ))
+                ) : (
+                    <div className="col-span-full py-20 text-center text-gray-500">
+                        <p>No matches found in this category.</p>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    return (
+        <div className="min-h-screen bg-[#0a0a0f] text-white font-sans selection:bg-cyan-500/30">
+            <GlobalNavbar />
+
+            <main className="max-w-7xl mx-auto px-6 py-8">
+                {/* Header Section */}
+                <div className="mb-10 flex flex-col md:flex-row justify-between items-start gap-4">
+                    <div>
+                        <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-600 mb-4">
+                            Find Your Perfect Match
+                        </h1>
+                        <p className="text-gray-400 max-w-2xl">
+                            Connect with clients, freelancers, and agencies. Build your dream team with secure collaboration tools.
+                        </p>
+                    </div>
+                    <button
+                        onClick={() => setActiveTab('join')}
+                        className="flex items-center gap-2 px-6 py-3 bg-[#a855f7] hover:bg-[#9333ea] text-white rounded-xl font-bold transition-all shadow-lg shadow-purple-500/20 group"
+                        style={{ backgroundColor: '#bd18ff' }}
+                    >
+                        <Plus className="w-6 h-6 stroke-[3px]" />
+                        <span className="text-lg font-bold tracking-wide">Join as Interested</span>
+                    </button>
+                </div>
+
+                {/* Search & Tabs */}
+                <div className="flex flex-col md:flex-row gap-6 mb-8 justify-between items-end">
+
+                    {/* Tabs */}
+                    <div className="flex bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full no-scrollbar">
+                        {[
+                            { id: 'client', label: 'Search Client', icon: Users },
+                            { id: 'freelancer', label: 'Search Freelancer', icon: Briefcase },
+                            { id: 'student_agency', label: 'Student Agency', icon: GraduationCap },
+                            { id: 'industrial_agency', label: 'Industrial Agency', icon: Building2 },
+                            { id: 'join', label: 'Join as Creator/Developer or Client', icon: UserPlus },
+                            { id: 'history', label: 'History', icon: History },
+                        ].map((tab) => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id as TabType)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${activeTab === tab.id
+                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25'
+                                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                    }`}
+                            >
+                                <tab.icon className="w-4 h-4" />
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Search Bar */}
+                    {activeTab !== 'join' && activeTab !== 'history' && (
+                        <div className="relative w-full md:w-96">
+                            <input
+                                type="text"
+                                placeholder={`Search ${activeTab.replace('_', ' ')}s...`}
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full bg-[#111] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-colors"
+                            />
+                            <Search className="w-5 h-5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                        </div>
+                    )}
+                </div>
+
+                {/* Content Area */}
+                {renderContent()}
+
+                {/* Registration Modal */}
+                <AnimatePresence>
+                    {isRegistrationOpen && (
+                        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.95 }}
+                                className="bg-[#111] w-full max-w-lg rounded-3xl border border-white/10 overflow-hidden shadow-2xl relative"
+                            >
+                                <div className="p-6 border-b border-white/10 flex justify-between items-center bg-[#151515]">
+                                    <h2 className="text-xl font-bold flex items-center gap-2">
+                                        <Users className="w-5 h-5 text-blue-500" />
+                                        Join the Network
+                                    </h2>
+                                    <button onClick={() => setIsRegistrationOpen(false)} className="text-gray-400 hover:text-white transition-colors">
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
+                                <form onSubmit={handleRegister} className="p-6 space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-400 mb-1">Company / Profile Name</label>
+                                        <input
+                                            required
+                                            type="text"
+                                            value={regForm.name}
+                                            onChange={e => setRegForm({ ...regForm, name: e.target.value })}
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                            placeholder="e.g. Design Studio Inc."
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-400 mb-1">Registration Type</label>
+                                        <select
+                                            value={regForm.type}
+                                            onChange={e => setRegForm({ ...regForm, type: e.target.value as Profile['type'] })}
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white appearance-none"
+                                        >
+                                            <option value="client">Client (Hiring)</option>
+                                            <option value="freelancer">Freelancer (Working)</option>
+                                            <option value="student_agency">Student Agency</option>
+                                            <option value="industrial_agency">Industrial Agency</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-400 mb-1">Professional Role / Title</label>
+                                        <input
+                                            required
+                                            type="text"
+                                            value={regForm.role}
+                                            onChange={e => setRegForm({ ...regForm, role: e.target.value })}
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                            placeholder="e.g. Senior Product Designer"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-400 mb-1">Key Skills (Comma separated)</label>
+                                        <input
+                                            required
+                                            type="text"
+                                            value={regForm.skills}
+                                            onChange={e => setRegForm({ ...regForm, skills: e.target.value })}
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                            placeholder="e.g. UI/UX, Figma, React"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-400 mb-1">Hourly Rate (Optional)</label>
+                                        <div className="relative">
+                                            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                                                <DollarSign className="w-4 h-4" />
+                                            </div>
+                                            <input
+                                                type="number"
+                                                value={regForm.hourlyRate}
+                                                onChange={e => setRegForm({ ...regForm, hourlyRate: e.target.value })}
+                                                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                                placeholder="e.g. 50"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        className="w-full py-4 mt-2 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-600/25 transition-all text-white"
+                                    >
+                                        Register Now
+                                    </button>
+                                </form>
+                            </motion.div>
+                        </div>
+                    )}
+                </AnimatePresence>
+
+                {/* Video Call Modal */}
+                {isVideoCallOpen && (
+                    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div className="bg-[#111] w-full max-w-4xl rounded-3xl border border-white/10 overflow-hidden shadow-2xl relative">
+                            <div className="p-6 border-b border-white/10 flex justify-between items-center bg-[#151515]">
+                                <h2 className="text-xl font-bold flex items-center gap-2">
+                                    <Video className="w-5 h-5 text-red-500" />
+                                    Secure Video Meeting with {selectedProfile?.name}
+                                </h2>
+                                <button onClick={() => setIsVideoCallOpen(false)} className="text-gray-400 hover:text-white transition-colors">Close</button>
+                            </div>
+                            <div className="h-[500px] bg-black relative flex items-center justify-center group">
+                                <div className="absolute inset-0 bg-gradient-to-b from-gray-900 to-black opacity-50" />
+                                <div className="z-10 text-center">
+                                    <div className="w-24 h-24 rounded-full bg-gray-800 mx-auto mb-4 border-2 border-white/10 overflow-hidden">
+                                        <img src={selectedProfile?.image} className="w-full h-full object-cover opacity-50" />
+                                    </div>
+                                    <p className="text-gray-500 group-hover:text-gray-400 transition-colors">Connecting to secure stream...</p>
+                                </div>
+                                {isRecording && (
+                                    <div className="absolute top-4 right-4 flex items-center gap-2 bg-red-500/20 border border-red-500/50 px-3 py-1 rounded-full animate-pulse z-20">
+                                        <div className="w-2 h-2 bg-red-500 rounded-full" />
+                                        <span className="text-xs text-red-400 font-medium">REC Active</span>
+                                    </div>
+                                )}
+                                <div className="absolute bottom-8 flex gap-4 z-20">
+                                    <button className="p-4 bg-gray-600/50 rounded-full hover:bg-gray-600 transition-all border border-white/10 hover:scale-105">
+                                        <Mic className="w-6 h-6 text-white" />
+                                    </button>
+                                    <button
+                                        onClick={toggleRecording}
+                                        className={`px-6 py-2 rounded-full border transition-all flex items-center gap-2 hover:scale-105 ${isRecording
+                                                ? 'bg-red-600 text-white border-red-500 hover:bg-red-700 shadow-lg shadow-red-500/20'
+                                                : 'bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/20'
+                                            }`}
+                                    >
+                                        <div className={`w-3 h-3 rounded-full ${isRecording ? 'bg-white animate-pulse' : 'bg-red-500'}`} />
+                                        {isRecording ? 'Stop Recording' : 'Record Session'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Chat Modal */}
+                {isChatOpen && (
+                    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div className="bg-[#111] w-full max-w-2xl rounded-3xl border border-white/10 overflow-hidden shadow-2xl h-[600px] flex flex-col relative">
+                            <div className="p-6 border-b border-white/10 flex justify-between items-center bg-[#151515]">
+                                <h2 className="text-xl font-bold flex items-center gap-2">
+                                    <MessageSquare className="w-5 h-5 text-blue-500" />
+                                    Chat with {selectedProfile?.name}
+                                </h2>
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => handleExportChat()}
+                                        className="flex items-center gap-2 px-3 py-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-xs border border-white/10 transition-colors"
+                                    >
+                                        <Download className="w-3 h-3" />
+                                        Export History
+                                    </button>
+                                    <button onClick={() => setIsChatOpen(false)} className="text-gray-400 hover:text-white transition-colors">Close</button>
+                                </div>
+                            </div>
+                            <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-[#0a0a0f]">
+                                <div className="flex flex-col gap-1">
+                                    <div className="bg-blue-600/20 text-blue-100 p-3 rounded-2xl rounded-tl-none self-start max-w-[80%] border border-blue-600/20">
+                                        Hello! I'm interested in your services.
+                                    </div>
+                                    <span className="text-[10px] text-gray-500 ml-2">10:00 AM</span>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <div className="bg-white/10 text-white p-3 rounded-2xl rounded-tr-none self-end max-w-[80%] border border-white/10">
+                                        Hi! I'd be happy to help. What project are you working on?
+                                    </div>
+                                    <span className="text-[10px] text-gray-500 self-end mr-2">10:02 AM</span>
+                                </div>
+                            </div>
+                            <div className="p-4 border-t border-white/10 bg-[#151515]">
+                                <input
+                                    type="text"
+                                    placeholder="Type a secure message..."
+                                    className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </main>
+        </div>
+    );
+}
