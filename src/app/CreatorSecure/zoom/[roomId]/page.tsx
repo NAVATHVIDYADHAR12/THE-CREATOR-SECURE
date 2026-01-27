@@ -6,6 +6,14 @@ import GlobalNavbar from '@/app/CreatorSecure/_components/GlobalNavbar';
 import { Video, Mic, MicOff, Camera, CameraOff, PhoneOff, Copy, Users, Shield, Circle, Square, Share2, Check, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { saveRecording, ZoomRecording } from '../_utils/recordingsDB';
+import {
+    initAdvancedDRM,
+    blockPictureInPicture,
+    createProtectionOverlay,
+    ForensicWatermark,
+    VisibilityMonitor,
+    generateSessionFingerprint
+} from '../_utils/advancedDRM';
 
 // DRM Protection Hook
 const useDRMProtection = () => {
@@ -16,7 +24,12 @@ const useDRMProtection = () => {
         devToolsDetection: false,
         rightClickDisable: true,
         screenRecordingBlock: true,
-        watermarkOverlay: false
+        watermarkOverlay: false,
+        // Advanced DRM features
+        forensicWatermark: true,
+        mediaRecorderBlock: true,
+        pipBlock: true,
+        heartbeatProtection: true
     });
 
     // Load initial settings from localStorage
@@ -77,8 +90,91 @@ export default function MeetingRoomPage() {
     const [showDRMOverlay, setShowDRMOverlay] = useState(false);
     const [recordingSaved, setRecordingSaved] = useState(false);
     const [autoRecordingStarted, setAutoRecordingStarted] = useState(false);
+    const [sessionFingerprint, setSessionFingerprint] = useState<string>('');
+    const [drmViolationCount, setDrmViolationCount] = useState(0);
+    const [advancedDRMActive, setAdvancedDRMActive] = useState(false);
+    const videoContainerRef = useRef<HTMLDivElement>(null);
 
     const { drmEnabled, drmSettings } = useDRMProtection();
+
+    // Initialize Advanced DRM Protection
+    useEffect(() => {
+        if (drmEnabled && !advancedDRMActive) {
+            const { fingerprint, cleanup } = initAdvancedDRM({
+                userId: `user-${roomId}`,
+                sessionId: `session-${Date.now()}`,
+                enableForensicWatermark: drmSettings.forensicWatermark,
+                enableMediaRecorderBlock: drmSettings.mediaRecorderBlock,
+                enablePiPBlock: drmSettings.pipBlock,
+                enableDevToolsDetection: drmSettings.devToolsDetection,
+                enableCanvasProtection: drmSettings.screenshotBlocking,
+                enableHeartbeat: drmSettings.heartbeatProtection
+            });
+
+            setSessionFingerprint(fingerprint);
+            setAdvancedDRMActive(true);
+
+            // Listen for DRM violations
+            const handleViolation = (e: Event) => {
+                const detail = (e as CustomEvent).detail;
+                setDrmViolationCount(prev => prev + 1);
+                console.warn(`DRM Violation #${drmViolationCount + 1}: ${detail.type}`);
+
+                // Show warning overlay
+                setShowDRMOverlay(true);
+                setTimeout(() => setShowDRMOverlay(false), 5000);
+            };
+
+            window.addEventListener('drmViolation', handleViolation);
+
+            return () => {
+                cleanup();
+                window.removeEventListener('drmViolation', handleViolation);
+            };
+        }
+    }, [drmEnabled, drmSettings, advancedDRMActive, roomId, drmViolationCount]);
+
+    // Block PiP on video element
+    useEffect(() => {
+        if (videoRef.current && drmEnabled && drmSettings.pipBlock) {
+            blockPictureInPicture(videoRef.current);
+        }
+    }, [stream, drmEnabled, drmSettings.pipBlock]);
+
+    // Create protection overlay on video container
+    useEffect(() => {
+        if (videoContainerRef.current && drmEnabled && drmSettings.screenshotBlocking) {
+            const overlay = createProtectionOverlay(videoContainerRef.current);
+            return () => {
+                overlay.remove();
+            };
+        }
+    }, [drmEnabled, drmSettings.screenshotBlocking]);
+
+    // Forensic Watermark Overlay
+    useEffect(() => {
+        if (videoContainerRef.current && drmEnabled && drmSettings.forensicWatermark && roomId) {
+            const watermark = new ForensicWatermark(`user-${roomId}`);
+            const { clientWidth, clientHeight } = videoContainerRef.current;
+            // Ensure dimensions are valid
+            if (clientWidth > 0 && clientHeight > 0) {
+                const canvas = watermark.createWatermarkOverlay(clientWidth, clientHeight);
+
+                canvas.style.position = 'absolute';
+                canvas.style.top = '0';
+                canvas.style.left = '0';
+                canvas.style.pointerEvents = 'none';
+                canvas.style.zIndex = '20';
+                canvas.style.opacity = '0.01'; // Almost invisible
+
+                videoContainerRef.current.appendChild(canvas);
+
+                return () => {
+                    canvas.remove();
+                };
+            }
+        }
+    }, [drmEnabled, drmSettings.forensicWatermark, roomId]);
 
     // Start camera/mic on mount
     useEffect(() => {
@@ -488,9 +584,24 @@ export default function MeetingRoomPage() {
                             </motion.div>
                         )}
                         {drmEnabled && (
-                            <div className="flex items-center gap-2 bg-purple-600/20 text-purple-400 px-3 py-1.5 rounded-full border border-purple-500/30">
-                                <Shield className="w-4 h-4" />
-                                <span className="text-xs font-medium">DRM Active</span>
+                            <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 bg-purple-600/20 text-purple-400 px-3 py-1.5 rounded-full border border-purple-500/30">
+                                    <Shield className="w-4 h-4" />
+                                    <span className="text-xs font-medium">
+                                        {advancedDRMActive ? 'DRM+' : 'DRM'}
+                                    </span>
+                                </div>
+                                {sessionFingerprint && (
+                                    <div className="flex items-center gap-1 bg-blue-600/20 text-blue-400 px-2 py-1 rounded-full border border-blue-500/30 text-xs">
+                                        <span className="font-mono">{sessionFingerprint}</span>
+                                    </div>
+                                )}
+                                {drmViolationCount > 0 && (
+                                    <div className="flex items-center gap-1 bg-red-600/30 text-red-400 px-2 py-1 rounded-full border border-red-500/30 text-xs animate-pulse">
+                                        <AlertTriangle className="w-3 h-3" />
+                                        <span>{drmViolationCount} violations</span>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>
@@ -500,6 +611,7 @@ export default function MeetingRoomPage() {
                 <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                     {/* Local Video (You) - DRM Protected */}
                     <div
+                        ref={videoContainerRef}
                         className={`relative bg-[#111] rounded-2xl overflow-hidden border border-white/5 ${drmEnabled && drmSettings.screenshotBlocking ? 'drm-video-protected' : ''} ${drmEnabled && drmSettings.screenRecordingBlock ? 'screen-recording-blocked' : ''}`}
                     >
                         {cameraEnabled ? (

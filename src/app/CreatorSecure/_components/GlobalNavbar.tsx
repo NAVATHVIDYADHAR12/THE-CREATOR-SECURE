@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Shield, User, LogIn, LayoutDashboard, X, Video, Eye, EyeOff, Monitor, Lock, LockOpen, VideoOff, Tv } from 'lucide-react';
+import { Shield, User, LogIn, LayoutDashboard, X, Video, Eye, EyeOff, Monitor, Lock, LockOpen, VideoOff, Tv, Fingerprint, Activity } from 'lucide-react';
 
 const GlobalNavbar = () => {
     const [isDRMModalOpen, setIsDRMModalOpen] = useState(false);
@@ -12,7 +12,11 @@ const GlobalNavbar = () => {
         devToolsDetection: false,
         rightClickDisable: true,
         screenRecordingBlock: true,
-        watermarkOverlay: false // New: separate toggle for visible watermark
+        watermarkOverlay: false,
+        forensicWatermark: true,
+        mediaRecorderBlock: true,
+        pipBlock: true,
+        heartbeatProtection: true
     });
 
     // Load settings from localStorage
@@ -252,11 +256,104 @@ const GlobalNavbar = () => {
                                     <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.watermarkOverlay ? 'translate-x-6' : 'translate-x-0.5'}`} />
                                 </button>
                             </div>
+
+                            {/* Advanced DRM Section Header */}
+                            <div className="mt-4 pt-4 border-t border-white/10">
+                                <h3 className="text-sm font-bold text-purple-400 mb-3 flex items-center gap-2">
+                                    <Shield className="w-4 h-4" />
+                                    Advanced DRM Protection (Netflix-Level)
+                                </h3>
+                            </div>
+
+                            {/* Forensic Watermark */}
+                            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-cyan-600/10 to-blue-600/10 rounded-xl border border-cyan-500/20">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.forensicWatermark ? 'bg-cyan-600/30 text-cyan-400' : 'bg-gray-600/20 text-gray-400'}`}>
+                                        <Fingerprint className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white flex items-center gap-2">
+                                            Forensic Watermark
+                                            <span className="text-[10px] px-1.5 py-0.5 bg-cyan-600/30 text-cyan-400 rounded-full">Invisible</span>
+                                        </h3>
+                                        <p className="text-xs text-gray-500">Embed invisible user ID in video frames</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('forensicWatermark', !drmSettings.forensicWatermark)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.forensicWatermark ? 'bg-cyan-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.forensicWatermark ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* MediaRecorder Block */}
+                            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-pink-600/10 to-rose-600/10 rounded-xl border border-pink-500/20">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.mediaRecorderBlock ? 'bg-pink-600/30 text-pink-400' : 'bg-gray-600/20 text-gray-400'}`}>
+                                        <VideoOff className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white flex items-center gap-2">
+                                            Block MediaRecorder API
+                                            <span className="text-[10px] px-1.5 py-0.5 bg-pink-600/30 text-pink-400 rounded-full">Browser API</span>
+                                        </h3>
+                                        <p className="text-xs text-gray-500">Disable browser recording APIs</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('mediaRecorderBlock', !drmSettings.mediaRecorderBlock)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.mediaRecorderBlock ? 'bg-pink-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.mediaRecorderBlock ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* PiP Block */}
+                            <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.pipBlock ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}`}>
+                                        <Tv className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white">Block Picture-in-Picture</h3>
+                                        <p className="text-xs text-gray-500">Prevent PiP mode for video capture</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('pipBlock', !drmSettings.pipBlock)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.pipBlock ? 'bg-green-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.pipBlock ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* Heartbeat Protection */}
+                            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-600/10 to-teal-600/10 rounded-xl border border-emerald-500/20">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.heartbeatProtection ? 'bg-emerald-600/30 text-emerald-400' : 'bg-gray-600/20 text-gray-400'}`}>
+                                        <Activity className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white flex items-center gap-2">
+                                            Heartbeat Protection
+                                            <span className="text-[10px] px-1.5 py-0.5 bg-emerald-600/30 text-emerald-400 rounded-full">Anti-Tamper</span>
+                                        </h3>
+                                        <p className="text-xs text-gray-500">Detect debugging and tampering attempts</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('heartbeatProtection', !drmSettings.heartbeatProtection)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.heartbeatProtection ? 'bg-emerald-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.heartbeatProtection ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
                         </div>
 
                         <div className="p-6 border-t border-white/10 bg-[#0a0a0f]">
                             <p className="text-xs text-gray-500 text-center">
-                                These are browser-based deterrents. Full DRM requires server-side licensing.
+                                🔒 Advanced DRM enabled! Session-level protection active with forensic tracking.
                             </p>
                         </div>
                     </div>

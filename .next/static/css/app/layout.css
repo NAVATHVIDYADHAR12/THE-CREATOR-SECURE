@@ -647,6 +647,9 @@ video {
 .visible {
   visibility: visible;
 }
+.invisible {
+  visibility: hidden;
+}
 .collapse {
   visibility: collapse;
 }
@@ -2347,6 +2350,12 @@ video {
 .border-purple-400\/30 {
   border-color: rgb(192 132 252 / 0.3);
 }
+.border-emerald-500\/20 {
+  border-color: rgb(16 185 129 / 0.2);
+}
+.border-pink-500\/20 {
+  border-color: rgb(236 72 153 / 0.2);
+}
 .border-y-transparent {
   border-top-color: transparent;
   border-bottom-color: transparent;
@@ -2888,6 +2897,15 @@ video {
 .bg-purple-600\/90 {
   background-color: rgb(147 51 234 / 0.9);
 }
+.bg-cyan-600\/30 {
+  background-color: rgb(8 145 178 / 0.3);
+}
+.bg-emerald-600\/30 {
+  background-color: rgb(5 150 105 / 0.3);
+}
+.bg-pink-600\/30 {
+  background-color: rgb(219 39 119 / 0.3);
+}
 .bg-opacity-20 {
   --tw-bg-opacity: 0.2;
 }
@@ -3174,6 +3192,21 @@ video {
   --tw-gradient-to: rgb(202 138 4 / 0) var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
+.from-cyan-600\/10 {
+  --tw-gradient-from: rgb(8 145 178 / 0.1) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(8 145 178 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.from-emerald-600\/10 {
+  --tw-gradient-from: rgb(5 150 105 / 0.1) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(5 150 105 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.from-pink-600\/10 {
+  --tw-gradient-from: rgb(219 39 119 / 0.1) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(219 39 119 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
 .via-black\/80 {
   --tw-gradient-to: rgb(0 0 0 / 0)  var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), rgb(0 0 0 / 0.8) var(--tw-gradient-via-position), var(--tw-gradient-to);
@@ -3332,6 +3365,12 @@ video {
 }
 .to-orange-600\/10 {
   --tw-gradient-to: rgb(234 88 12 / 0.1) var(--tw-gradient-to-position);
+}
+.to-rose-600\/10 {
+  --tw-gradient-to: rgb(225 29 72 / 0.1) var(--tw-gradient-to-position);
+}
+.to-teal-600\/10 {
+  --tw-gradient-to: rgb(13 148 136 / 0.1) var(--tw-gradient-to-position);
 }
 .bg-clip-text {
   -webkit-background-clip: text;
