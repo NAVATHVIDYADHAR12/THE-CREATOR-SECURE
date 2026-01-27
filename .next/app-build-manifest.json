@@ -11,10 +11,35 @@
       "static/css/app/layout.css",
       "static/chunks/app/layout.js"
     ],
-    "/government-benefits/page": [
+    "/meetup-marketplace/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/government-benefits/page.js"
+      "static/chunks/app/meetup-marketplace/page.js"
+    ],
+    "/meetup-marketplace/startup/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/meetup-marketplace/startup/page.js"
+    ],
+    "/meetup-marketplace/student/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/meetup-marketplace/student/page.js"
+    ],
+    "/connect/agency/[id]/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/connect/agency/[id]/page.js"
+    ],
+    "/CreatorSecure/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/page.js"
+    ],
+    "/CreatorSecure/client/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/client/page.js"
     ]
   }
 }

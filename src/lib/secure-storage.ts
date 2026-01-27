@@ -1,35 +1,27 @@
 
 const DB_NAME = 'SecureShareDB';
 const STORE_NAME = 'protected_files';
-const DB_VERSION = 2; // Bump version to force upgrade
+const WALLET_STORE = 'user_wallet';
+const TX_STORE = 'transactions';
+const PURCHASES_STORE = 'purchases';
+const DB_VERSION = 4; // Bump version for new stores
 const CHANNEL_NAME = 'secure_share_updates';
 
-// Broadcast channel for real-time sync
-let channelInstance: BroadcastChannel | null = null;
-
-const getChannel = () => {
-    return null as any; // Temporarily disabled to debug Illegal Constructor error
-    /*
-    if (typeof window === 'undefined') return null;
-    if (!channelInstance) {
-        try {
-            if (typeof BroadcastChannel !== 'undefined') {
-                channelInstance = new BroadcastChannel(CHANNEL_NAME);
-            }
-        } catch (e) {
-            console.warn("BroadcastChannel initialization failed:", e);
-        }
-    }
-    return channelInstance;
-    */
-};
+export interface WalletTransaction {
+    id: number;
+    type: 'credit' | 'debit';
+    title: string;
+    amount: number;
+    date: string;
+    status: 'Completed' | 'Pending' | 'Failed';
+}
 
 export interface ProtectedFile {
     id: string;
     name: string;
-    category: 'market' | 'vault'; // NEW: Distinguish between public market items and private vault
+    category: 'market' | 'vault';
     type: 'image' | 'video' | 'document';
-    src: string; // Helper for mock data (url) or base64
+    src: string;
     originalSrc: string | null;
     date: string;
     price: number;
@@ -39,6 +31,12 @@ export interface ProtectedFile {
         rotation: number;
         isRepeated: boolean;
     };
+}
+
+export interface PurchaseRecord {
+    fileId: string;
+    date: string;
+    price: number;
 }
 
 let cachedDB: IDBDatabase | null = null;
@@ -51,31 +49,27 @@ const openDB = (): Promise<IDBDatabase> => {
 
         request.onupgradeneeded = (event) => {
             const db = (event.target as IDBOpenDBRequest).result;
-            const transaction = (event.target as IDBOpenDBRequest).transaction!;
 
-            let store: IDBObjectStore;
+            // Files Store
             if (!db.objectStoreNames.contains(STORE_NAME)) {
-                store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
                 store.createIndex('category', 'category', { unique: false });
-            } else {
-                store = transaction.objectStore(STORE_NAME);
-                if (!store.indexNames.contains('category')) {
-                    store.createIndex('category', 'category', { unique: false });
+            }
 
-                    // Migrate old data: default to 'vault'
-                    const cursorRequest = store.openCursor();
-                    cursorRequest.onsuccess = (e) => {
-                        const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
-                        if (cursor) {
-                            const update = cursor.value;
-                            if (!update.category) {
-                                update.category = 'vault';
-                                cursor.update(update);
-                            }
-                            cursor.continue();
-                        }
-                    };
-                }
+            // Wallet Store (Single object for balance)
+            if (!db.objectStoreNames.contains(WALLET_STORE)) {
+                db.createObjectStore(WALLET_STORE, { keyPath: 'id' });
+            }
+
+            // Transactions Store
+            if (!db.objectStoreNames.contains(TX_STORE)) {
+                const txStore = db.createObjectStore(TX_STORE, { keyPath: 'id' });
+                txStore.createIndex('date', 'date', { unique: false });
+            }
+
+            // Purchases Store
+            if (!db.objectStoreNames.contains(PURCHASES_STORE)) {
+                db.createObjectStore(PURCHASES_STORE, { keyPath: 'fileId' });
             }
         };
 
@@ -93,68 +87,80 @@ const openDB = (): Promise<IDBDatabase> => {
     });
 };
 
-// Seed Data
+// Seed Data (with race condition prevention)
+let seedingPromise: Promise<void> | null = null;
+
 const seedMarketData = async () => {
-    const db = await openDB();
-    return new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, 'readonly');
-        const store = transaction.objectStore(STORE_NAME);
-        // robustly check if we have any market items
-        const index = store.index('category');
-        const countRequest = index.count('market'); // Check specifically for market items
+    // If already seeding or seeded, return existing promise or resolve immediately
+    if (seedingPromise) return seedingPromise;
 
-        countRequest.onsuccess = () => {
-            if (countRequest.result === 0) {
-                // No market items, seed them
-                const seedTransaction = db.transaction(STORE_NAME, 'readwrite');
-                const seedStore = seedTransaction.objectStore(STORE_NAME);
+    seedingPromise = (async () => {
+        const db = await openDB();
+        return new Promise<void>((resolve, reject) => {
+            const transaction = db.transaction([STORE_NAME, WALLET_STORE], 'readwrite');
 
-                const mockMarketItems: ProtectedFile[] = [
-                    {
-                        id: 'mkt_1', name: 'Global Tech Trends 2025 Report', category: 'market', type: 'document',
-                        src: '', originalSrc: null, date: new Date().toISOString(), price: 299,
-                        watermarkSettings: { text: "PREVIEW", opacity: 0.2, rotation: -45, isRepeated: true }
-                    },
-                    {
-                        id: 'mkt_2', name: 'Smart Agri-IoT Blueprints', category: 'market', type: 'image',
-                        src: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80',
-                        originalSrc: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&q=80',
-                        date: new Date(Date.now() - 86400000).toISOString(), price: 150,
-                        watermarkSettings: { text: "CONFIDENTIAL", opacity: 0.5, rotation: 0, isRepeated: false }
-                    },
-                    {
-                        id: 'mkt_3', name: 'FinTech Algo Trading Strategy', category: 'market', type: 'document',
-                        src: '', originalSrc: null, date: new Date(Date.now() - 172800000).toISOString(), price: 500,
-                    },
-                    {
-                        id: 'mkt_4', name: 'Drone Surveillance Footage - Sample', category: 'market', type: 'video',
-                        src: 'https://media.istockphoto.com/id/1189966185/video/drone-flying-over-construction-site.mp4?s=mp4-640x640-is&k=20&c=Jv_qZwlqQGk0GkYw3A3wXz5x5x5x5x5x5x5x5x5x5x5',
-                        originalSrc: null, date: new Date().toISOString(), price: 120,
-                        watermarkSettings: { text: "LICENSED FOOTAGE", opacity: 0.4, rotation: 0, isRepeated: true }
-                    }
-                ];
+            // Seed Files
+            const store = transaction.objectStore(STORE_NAME);
+            const index = store.index('category');
+            const countRequest = index.count('market');
 
-                mockMarketItems.forEach(item => seedStore.add(item));
+            countRequest.onsuccess = () => {
+                if (countRequest.result === 0) {
+                    const mockMarketItems: ProtectedFile[] = [
+                        {
+                            id: 'mkt_1', name: 'Global Tech Trends 2025 Report', category: 'market', type: 'document',
+                            src: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=60',
+                            originalSrc: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1920&q=100',
+                            date: new Date().toISOString(), price: 299,
+                            watermarkSettings: { text: "PREVIEW", opacity: 0.2, rotation: -45, isRepeated: true }
+                        },
+                        {
+                            id: 'mkt_2', name: 'Smart Agri-IoT Blueprints', category: 'market', type: 'image',
+                            src: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=800&q=60',
+                            originalSrc: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=1920&q=100',
+                            date: new Date(Date.now() - 86400000).toISOString(), price: 150,
+                            watermarkSettings: { text: "CONFIDENTIAL", opacity: 0.5, rotation: 0, isRepeated: false }
+                        },
+                        {
+                            id: 'mkt_3', name: 'FinTech Algo Trading Strategy', category: 'market', type: 'document',
+                            src: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=800&q=60',
+                            originalSrc: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1920&q=100',
+                            date: new Date(Date.now() - 172800000).toISOString(), price: 500,
+                            watermarkSettings: { text: "LICENSED", opacity: 0.3, rotation: -30, isRepeated: true }
+                        },
+                        {
+                            id: 'mkt_4', name: 'Drone Surveillance Footage - Sample', category: 'market', type: 'video',
+                            src: 'https://sample-videos.com/video321/mp4/720/big_buck_bunny_720p_1mb.mp4',
+                            originalSrc: 'https://sample-videos.com/video321/mp4/720/big_buck_bunny_720p_2mb.mp4',
+                            date: new Date().toISOString(), price: 120,
+                            watermarkSettings: { text: "LICENSED FOOTAGE", opacity: 0.4, rotation: 0, isRepeated: true }
+                        }
+                    ];
+                    mockMarketItems.forEach(item => store.add(item));
+                }
+            };
 
-                seedTransaction.oncomplete = () => {
-                    console.log("Seeded Market Data");
-                    resolve();
-                };
-            } else {
-                resolve();
-            }
-        };
-        countRequest.onerror = () => reject(countRequest.error);
-    });
+            // Seed Wallet ONLY if it doesn't exist
+            const walletStore = transaction.objectStore(WALLET_STORE);
+            const walletCheck = walletStore.get('main_wallet');
+            walletCheck.onsuccess = () => {
+                if (!walletCheck.result) {
+                    walletStore.add({ id: 'main_wallet', balance: 3508 });
+                    console.log("Seeded Wallet Data with initial balance: 3508");
+                }
+            };
+
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+        });
+    })();
+
+    return seedingPromise;
 };
 
-// Internal helper to notify subscribers
 const notifySubscribers = () => {
     if (typeof window !== 'undefined') {
-        // Dispatch local window event
         window.dispatchEvent(new Event('secure-storage-update'));
-
-        // Try BroadcastChannel if available (optional, for cross-tab)
         try {
             const ch = new BroadcastChannel(CHANNEL_NAME);
             ch.postMessage({ type: 'UPDATE' });
@@ -164,8 +170,10 @@ const notifySubscribers = () => {
 };
 
 export const db = {
+    // --- FILES API ---
+
     async getAllMetadata(): Promise<ProtectedFile[]> {
-        await seedMarketData(); // Ensure seeded
+        await seedMarketData();
         const db = await openDB();
         return new Promise((resolve, reject) => {
             const transaction = db.transaction(STORE_NAME, 'readonly');
@@ -173,7 +181,6 @@ export const db = {
             const request = store.getAll();
             request.onsuccess = () => {
                 const files = request.result as ProtectedFile[];
-                // Sort by date desc
                 files.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
                 resolve(files);
             };
@@ -187,7 +194,6 @@ export const db = {
         return all.filter(f => f.category === category);
     },
 
-
     async getFile(id: string): Promise<ProtectedFile | undefined> {
         const db = await openDB();
         return new Promise((resolve, reject) => {
@@ -200,87 +206,128 @@ export const db = {
     },
 
     async add(file: ProtectedFile): Promise<void> {
-        console.log("Storage: Adding file", file.id);
         const db = await openDB();
         return new Promise((resolve, reject) => {
             const transaction = db.transaction(STORE_NAME, 'readwrite');
             const store = transaction.objectStore(STORE_NAME);
-            const request = store.add(file);
+            store.add(file);
             transaction.oncomplete = () => {
-                console.log("Storage: Add complete");
                 notifySubscribers();
                 resolve();
             };
-            transaction.onerror = (e) => reject(transaction.error);
-            request.onerror = (e) => reject(request.error);
+            transaction.onerror = () => reject(transaction.error);
         });
     },
 
-    async update(file: ProtectedFile): Promise<void> {
-        console.log("Storage: Updating file", file.id);
+    // --- WALLET API ---
+
+    async getBalance(): Promise<number> {
+        await seedMarketData();
         const db = await openDB();
         return new Promise((resolve, reject) => {
-            const transaction = db.transaction(STORE_NAME, 'readwrite');
-            const store = transaction.objectStore(STORE_NAME);
-            const request = store.put(file);
-            transaction.oncomplete = () => {
-                console.log("Storage: Update complete");
-                notifySubscribers();
-                resolve();
-            };
-            transaction.onerror = (e) => reject(transaction.error);
-            request.onerror = (e) => reject(request.error);
+            const transaction = db.transaction(WALLET_STORE, 'readonly');
+            const store = transaction.objectStore(WALLET_STORE);
+            const request = store.get('main_wallet');
+            request.onsuccess = () => resolve(request.result?.balance || 0);
+            request.onerror = () => reject(request.error);
         });
     },
 
-    async delete(id: string): Promise<void> {
-        console.log("Storage: Deleting file...", id);
+    async updateBalance(newBalance: number): Promise<void> {
         const db = await openDB();
         return new Promise((resolve, reject) => {
-            const transaction = db.transaction(STORE_NAME, 'readwrite');
-            const store = transaction.objectStore(STORE_NAME);
-            const request = store.delete(id);
+            const transaction = db.transaction(WALLET_STORE, 'readwrite');
+            const store = transaction.objectStore(WALLET_STORE);
+            store.put({ id: 'main_wallet', balance: newBalance });
             transaction.oncomplete = () => {
-                console.log("Storage: Delete transaction complete for", id);
                 notifySubscribers();
                 resolve();
             };
-            transaction.onerror = (e) => {
-                console.error("Storage: Transaction error on delete", e);
-                reject(transaction.error);
-            };
-            request.onerror = (e) => {
-                console.error("Storage: Request error on delete", e);
-                reject(request.error);
-            };
+            transaction.onerror = () => reject(transaction.error);
         });
     },
+
+    async addTransaction(tx: Omit<WalletTransaction, 'id'>): Promise<void> {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction(TX_STORE, 'readwrite');
+            const store = transaction.objectStore(TX_STORE);
+            const fullTx = { ...tx, id: Date.now() }; // Simple unique ID
+            store.add(fullTx);
+            transaction.oncomplete = () => {
+                notifySubscribers();
+                resolve();
+            };
+            transaction.onerror = () => reject(transaction.error);
+        });
+    },
+
+    async getTransactions(): Promise<WalletTransaction[]> {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction(TX_STORE, 'readonly');
+            const store = transaction.objectStore(TX_STORE);
+            const request = store.getAll();
+            request.onsuccess = () => {
+                const txs = request.result as WalletTransaction[];
+                // Sort recent first
+                txs.sort((a, b) => b.id - a.id);
+                resolve(txs);
+            };
+            request.onerror = () => reject(request.error);
+        });
+    },
+
+    // --- PURCHASES API ---
+
+    async getPurchases(): Promise<string[]> {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction(PURCHASES_STORE, 'readonly');
+            const store = transaction.objectStore(PURCHASES_STORE);
+            const request = store.getAllKeys();
+            request.onsuccess = () => resolve(request.result as string[]);
+            request.onerror = () => reject(request.error);
+        });
+    },
+
+    async addPurchase(record: PurchaseRecord): Promise<void> {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction(PURCHASES_STORE, 'readwrite');
+            const store = transaction.objectStore(PURCHASES_STORE);
+            store.put(record); // Use put to overwrite duplicates safely
+            transaction.oncomplete = () => {
+                notifySubscribers();
+                resolve();
+            };
+            transaction.onerror = () => reject(transaction.error);
+        });
+    },
+
+    // --- UTILS ---
 
     async clearAll(): Promise<void> {
-        console.log("Storage: Clearing all");
         const db = await openDB();
         return new Promise((resolve, reject) => {
-            const transaction = db.transaction(STORE_NAME, 'readwrite');
-            const store = transaction.objectStore(STORE_NAME);
-            const request = store.clear();
+            const transaction = db.transaction([STORE_NAME, WALLET_STORE, TX_STORE, PURCHASES_STORE], 'readwrite');
+            transaction.objectStore(STORE_NAME).clear();
+            transaction.objectStore(WALLET_STORE).clear();
+            transaction.objectStore(TX_STORE).clear();
+            transaction.objectStore(PURCHASES_STORE).clear();
             transaction.oncomplete = () => {
-                console.log("Storage: Clear all complete");
                 notifySubscribers();
                 resolve();
             };
-            transaction.onerror = (e) => reject(transaction.error);
-            request.onerror = (e) => reject(request.error);
+            transaction.onerror = () => reject(transaction.error);
         });
     },
 
-    // Subscribe to updates
     subscribe(callback: () => void) {
         if (typeof window === 'undefined') return () => { };
-
         const eventHandler = () => callback();
         window.addEventListener('secure-storage-update', eventHandler);
 
-        // Also try broadcast channel for cross-tab
         let ch: BroadcastChannel | null = null;
         try {
             ch = new BroadcastChannel(CHANNEL_NAME);

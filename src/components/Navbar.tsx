@@ -97,7 +97,7 @@ export default function Navbar() {
                                 </button>
 
                                 <Link
-                                    href="/government-benefits"
+                                    href="http://localhost:5173"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={() => setIsMenuOpen(false)}
