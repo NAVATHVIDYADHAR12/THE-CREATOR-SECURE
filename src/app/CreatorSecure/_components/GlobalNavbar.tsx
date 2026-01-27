@@ -19,7 +19,7 @@ const GlobalNavbar = () => {
 
                 <div className="flex items-center gap-4 text-sm font-medium text-gray-400">
                     <Link href="/" className="hover:text-white transition-colors">Home</Link>
-                    <Link href="#" className="hover:text-white transition-colors">Search Freelancer/Client</Link>
+                    <Link href="#" className="hover:text-white transition-colors translate-x-[32px] inline-block">Search Freelancer/Client</Link>
                 </div>
             </div>
 
