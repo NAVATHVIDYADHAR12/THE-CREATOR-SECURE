@@ -45,6 +45,26 @@
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/admin/page.js"
+    ],
+    "/events/find-team/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/events/find-team/page.js"
+    ],
+    "/CreatorSecure/search/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/search/page.js"
+    ],
+    "/CreatorSecure/zoom/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/zoom/page.js"
+    ],
+    "/CreatorSecure/zoom/[roomId]/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/zoom/[roomId]/page.js"
     ]
   }
 }

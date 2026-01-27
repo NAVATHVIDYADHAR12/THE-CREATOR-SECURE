@@ -1,61 +1,268 @@
-import React from 'react';
+"use client";
+
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Shield, Search, User, LogIn, LayoutDashboard } from 'lucide-react';
+import { Shield, User, LogIn, LayoutDashboard, X, Video, Eye, EyeOff, Monitor, Lock, LockOpen, VideoOff, Tv } from 'lucide-react';
 
 const GlobalNavbar = () => {
+    const [isDRMModalOpen, setIsDRMModalOpen] = useState(false);
+    const [drmSettings, setDrmSettings] = useState({
+        screenshotBlocking: true,
+        tabFocusProtection: true,
+        devToolsDetection: false,
+        rightClickDisable: true,
+        screenRecordingBlock: true,
+        watermarkOverlay: false // New: separate toggle for visible watermark
+    });
+
+    // Load settings from localStorage
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const saved = localStorage.getItem('drmSettings');
+            if (saved) {
+                setDrmSettings(JSON.parse(saved));
+            }
+        }
+    }, []);
+
+    // Save settings to localStorage
+    const updateSetting = (key: keyof typeof drmSettings, value: boolean) => {
+        const newSettings = { ...drmSettings, [key]: value };
+        setDrmSettings(newSettings);
+        localStorage.setItem('drmSettings', JSON.stringify(newSettings));
+        localStorage.setItem('drmProtectionEnabled', newSettings.screenshotBlocking ? 'true' : 'false');
+
+        // Dispatch custom event immediately so Zoom room updates in real-time
+        window.dispatchEvent(new CustomEvent('drmSettingsChanged', { detail: newSettings }));
+    };
+
+    // Close modal and dispatch event for immediate refresh in Zoom room
+    const closeModal = () => {
+        setIsDRMModalOpen(false);
+        // Dispatch event to notify Zoom room to refresh settings
+        window.dispatchEvent(new CustomEvent('drmSettingsChanged', { detail: drmSettings }));
+    };
+
     return (
-        <nav className="h-20 border-b border-white/5 bg-[#050508] flex items-center justify-between px-6 z-50 relative overflow-hidden">
-            {/* Left: Logo & Home */}
-            <div className="flex items-center gap-6">
-                <Link href="/" className="flex items-center gap-2 group py-2 mt-2">
-                    <img
-                        src="/creator_secure_logo.png"
-                        alt="CreatorSecure"
-                        className="w-[167px] h-auto object-contain hover:scale-105 transition-transform duration-500 translate-y-[1px] -translate-x-[55px]"
-                    />
-                </Link>
+        <>
+            <nav className="h-20 border-b border-white/5 bg-[#050508] flex items-center justify-between px-6 z-50 relative overflow-hidden">
+                {/* Left: Logo & Home */}
+                <div className="flex items-center gap-6">
+                    <Link href="/" className="flex items-center gap-2 group py-2 mt-2">
+                        <img
+                            src="/creator_secure_logo.png"
+                            alt="CreatorSecure"
+                            className="w-[167px] h-auto object-contain hover:scale-105 transition-transform duration-500 translate-y-[1px] -translate-x-[55px]"
+                        />
+                    </Link>
 
-                <div className="h-4 w-px bg-white/10 mx-2" />
+                    <div className="h-4 w-px bg-white/10 mx-2" />
 
-                <div className="flex items-center gap-4 text-sm font-medium text-gray-400">
-                    <Link href="/" className="hover:text-white transition-colors">Home</Link>
-                    <Link href="/CreatorSecure/search" className="hover:text-white transition-colors translate-x-[32px] inline-block">Search Freelancer/Client</Link>
-                    <button className="hover:text-white transition-colors text-sm ml-[35px]">DRM Settings</button>
+                    <div className="flex items-center gap-4 text-sm font-medium text-gray-400">
+                        <Link href="/" className="hover:text-white transition-colors">Home</Link>
+                        <Link href="/CreatorSecure/search" className="hover:text-white transition-colors translate-x-[32px] inline-block">Search Freelancer/Client</Link>
+                        <Link href="/CreatorSecure/zoom" className="hover:text-white transition-colors ml-[35px] flex items-center gap-1">
+                            <Video className="w-4 h-4" />
+                            Secure Zoom
+                        </Link>
+                        <button
+                            onClick={() => setIsDRMModalOpen(true)}
+                            className="hover:text-white transition-colors text-sm ml-[10px] flex items-center gap-1.5 px-3 py-1.5 bg-purple-600/10 text-purple-400 border border-purple-600/20 rounded-lg hover:bg-purple-600/20"
+                        >
+                            <Shield className="w-4 h-4" />
+                            DRM Settings
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            {/* Center: Role Switcher */}
-            <div className="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
-                <Link
-                    href="/CreatorSecure/client"
-                    className="px-3 py-1.5 rounded-md text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
-                >
-                    As Client
-                </Link>
-                <Link
-                    href="/CreatorSecure"
-                    className="px-3 py-1.5 rounded-md text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
-                >
-                    As Developer/Creator
-                </Link>
-            </div>
+                {/* Center: Role Switcher */}
+                <div className="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
+                    <Link
+                        href="/CreatorSecure/client"
+                        className="px-3 py-1.5 rounded-md text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
+                    >
+                        As Client
+                    </Link>
+                    <Link
+                        href="/CreatorSecure"
+                        className="px-3 py-1.5 rounded-md text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
+                    >
+                        As Developer/Creator
+                    </Link>
+                </div>
 
-            {/* Right: User Actions */}
-            <div className="flex items-center gap-4 text-sm font-medium text-gray-400">
-                <Link href="#" className="flex items-center gap-2 hover:text-white transition-colors">
-                    <User className="w-4 h-4" />
-                    <span className="hidden sm:inline">Profile</span>
-                </Link>
-                <Link href="#" className="flex items-center gap-2 hover:text-white transition-colors">
-                    <LogIn className="w-4 h-4" />
-                    <span className="hidden sm:inline">Login/Sign-In</span>
-                </Link>
-                <Link href="#" className="flex items-center gap-2 px-3 py-1.5 bg-blue-600/10 text-blue-400 border border-blue-600/20 rounded-lg hover:bg-blue-600/20 transition-all">
-                    <LayoutDashboard className="w-4 h-4" />
-                    <span className="hidden sm:inline">Admin Panel</span>
-                </Link>
-            </div>
-        </nav>
+                {/* Right: User Actions */}
+                <div className="flex items-center gap-4 text-sm font-medium text-gray-400">
+                    <Link href="#" className="flex items-center gap-2 hover:text-white transition-colors">
+                        <User className="w-4 h-4" />
+                        <span className="hidden sm:inline">Profile</span>
+                    </Link>
+                    <Link href="#" className="flex items-center gap-2 hover:text-white transition-colors">
+                        <LogIn className="w-4 h-4" />
+                        <span className="hidden sm:inline">Login/Sign-In</span>
+                    </Link>
+                    <Link href="#" className="flex items-center gap-2 px-3 py-1.5 bg-blue-600/10 text-blue-400 border border-blue-600/20 rounded-lg hover:bg-blue-600/20 transition-all">
+                        <LayoutDashboard className="w-4 h-4" />
+                        <span className="hidden sm:inline">Admin Panel</span>
+                    </Link>
+                </div>
+            </nav>
+
+            {/* DRM Settings Modal */}
+            {isDRMModalOpen && (
+                <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-[#111] w-full max-w-md rounded-3xl border border-white/10 overflow-hidden shadow-2xl max-h-[90vh] flex flex-col relative">
+                        {/* Floating Close Button - Always Visible */}
+                        <button
+                            onClick={closeModal}
+                            className="absolute top-4 right-4 z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full text-gray-400 hover:text-white transition-all"
+                            title="Close"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+
+                        <div className="p-6 border-b border-white/10 bg-gradient-to-r from-purple-600/10 to-blue-600/10 flex-shrink-0">
+                            <h2 className="text-xl font-bold flex items-center gap-2 text-white pr-10">
+                                <Shield className="w-5 h-5 text-purple-500" />
+                                DRM Protection Settings
+                            </h2>
+                        </div>
+
+                        <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                            <p className="text-sm text-gray-400 mb-4">
+                                Configure Netflix-like protection for your video calls and content. These settings apply to all Secure Zoom sessions.
+                            </p>
+
+                            {/* Screenshot Blocking */}
+                            <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.screenshotBlocking ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}`}>
+                                        {drmSettings.screenshotBlocking ? <Lock className="w-5 h-5" /> : <LockOpen className="w-5 h-5" />}
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white">Screenshot Blocking</h3>
+                                        <p className="text-xs text-gray-500">CSS-based capture prevention</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('screenshotBlocking', !drmSettings.screenshotBlocking)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.screenshotBlocking ? 'bg-green-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.screenshotBlocking ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* Tab Focus Protection */}
+                            <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.tabFocusProtection ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}`}>
+                                        {drmSettings.tabFocusProtection ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white">Tab Focus Protection</h3>
+                                        <p className="text-xs text-gray-500">Pause video when tab loses focus</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('tabFocusProtection', !drmSettings.tabFocusProtection)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.tabFocusProtection ? 'bg-green-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.tabFocusProtection ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* DevTools Detection */}
+                            <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.devToolsDetection ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}`}>
+                                        <Monitor className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white">DevTools Detection</h3>
+                                        <p className="text-xs text-gray-500">Warn when developer tools open</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('devToolsDetection', !drmSettings.devToolsDetection)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.devToolsDetection ? 'bg-green-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.devToolsDetection ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* Right-Click Disable */}
+                            <div className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.rightClickDisable ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}`}>
+                                        <Shield className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white">Right-Click Disable</h3>
+                                        <p className="text-xs text-gray-500">Block context menu</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('rightClickDisable', !drmSettings.rightClickDisable)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.rightClickDisable ? 'bg-green-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.rightClickDisable ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* Block Screen Recording - Netflix Style */}
+                            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-red-600/10 to-purple-600/10 rounded-xl border border-red-500/20">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.screenRecordingBlock ? 'bg-red-600/30 text-red-400' : 'bg-gray-600/20 text-gray-400'}`}>
+                                        <VideoOff className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white flex items-center gap-2">
+                                            Block Screen Recording
+                                            <span className="text-[10px] px-1.5 py-0.5 bg-red-600/30 text-red-400 rounded-full">Netflix-Style</span>
+                                        </h3>
+                                        <p className="text-xs text-gray-500">Hardware-accelerated black frame on capture</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('screenRecordingBlock', !drmSettings.screenRecordingBlock)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.screenRecordingBlock ? 'bg-red-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.screenRecordingBlock ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+
+                            {/* Watermark Overlay - NEW */}
+                            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-yellow-600/10 to-orange-600/10 rounded-xl border border-yellow-500/20">
+                                <div className="flex items-center gap-3">
+                                    <div className={`p-2 rounded-lg ${drmSettings.watermarkOverlay ? 'bg-yellow-600/30 text-yellow-400' : 'bg-gray-600/20 text-gray-400'}`}>
+                                        <Tv className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-medium text-white flex items-center gap-2">
+                                            Enable Watermark Overlay
+                                            <span className="text-[10px] px-1.5 py-0.5 bg-yellow-600/30 text-yellow-400 rounded-full">Real-time</span>
+                                        </h3>
+                                        <p className="text-xs text-gray-500">Show visible "PROTECTED" watermark on video</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => updateSetting('watermarkOverlay', !drmSettings.watermarkOverlay)}
+                                    className={`w-12 h-6 rounded-full transition-all ${drmSettings.watermarkOverlay ? 'bg-yellow-600' : 'bg-gray-600'}`}
+                                >
+                                    <div className={`w-5 h-5 bg-white rounded-full transition-transform ${drmSettings.watermarkOverlay ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-6 border-t border-white/10 bg-[#0a0a0f]">
+                            <p className="text-xs text-gray-500 text-center">
+                                These are browser-based deterrents. Full DRM requires server-side licensing.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 };
 
