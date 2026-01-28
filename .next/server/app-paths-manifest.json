@@ -1,10 +1,11 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
   "/CreatorSecure/auth/signin/page": "app/CreatorSecure/auth/signin/page.js",
   "/CreatorSecure/profile/page": "app/CreatorSecure/profile/page.js",
   "/CreatorSecure/connect/creator/page": "app/CreatorSecure/connect/creator/page.js",
   "/events/page": "app/events/page.js",
   "/CreatorSecure/search/page": "app/CreatorSecure/search/page.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
   "/api/search/route": "app/api/search/route.js",
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js"
+  "/CreatorSecure/admin/page": "app/CreatorSecure/admin/page.js",
+  "/api/users/route": "app/api/users/route.js"
 }

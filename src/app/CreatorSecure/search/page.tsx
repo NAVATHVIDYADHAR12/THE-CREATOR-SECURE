@@ -165,6 +165,61 @@ export default function SearchPage() {
         imageSource: 'profile' as 'profile' | 'upload' | 'custom'
     });
 
+    // Image Adjustment State
+    const [imgScale, setImgScale] = useState(1);
+    const [imgPos, setImgPos] = useState({ x: 0, y: 0 });
+
+    const getCroppedImage = async (imageSrc: string): Promise<string> => {
+        return new Promise((resolve) => {
+            const image = new Image();
+            image.src = imageSrc;
+            image.onload = () => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(imageSrc);
+                    return;
+                }
+
+                // Set canvas size to standard profile circle size (e.g. 256x256)
+                const size = 256;
+                canvas.width = size;
+                canvas.height = size;
+
+                // Clear background
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, size, size);
+
+                const centerX = size / 2;
+                const centerY = size / 2;
+
+                // Calculate scaled dimensions based on aspect ratio
+                const aspect = image.width / image.height;
+                let drawWidth, drawHeight;
+
+                if (aspect > 1) {
+                    drawWidth = size;
+                    drawHeight = size / aspect;
+                } else {
+                    drawHeight = size;
+                    drawWidth = size * aspect;
+                }
+
+                // Apply transforms
+                // Canvas is 256px, Preview is 96px (w-24). Scale translation to match.
+                const ratio = size / 96;
+                ctx.translate(centerX + (imgPos.x * ratio), centerY + (imgPos.y * ratio));
+                ctx.scale(imgScale, imgScale);
+
+                // Draw image centered at origin
+                ctx.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+
+                resolve(canvas.toDataURL('image/jpeg', 0.9));
+            };
+            image.onerror = () => resolve(imageSrc);
+        });
+    };
+
     // Auto-fill form from session
     useEffect(() => {
         if (isRegistrationOpen && session?.user) {
@@ -197,10 +252,17 @@ export default function SearchPage() {
 
         // Determine Image URL
         let finalImage = regForm.profilePic;
-        if (regForm.imageSource === 'profile' && session?.user?.image) {
-            finalImage = session.user.image;
+        if (regForm.imageSource === 'profile') {
+            // First try regForm.profilePic (populated by button click), then session fallback
+            if (regForm.profilePic) finalImage = regForm.profilePic;
+            else if (session?.user?.image) finalImage = session.user.image;
         } else if (regForm.imageSource === 'upload' && regForm.profilePic.startsWith('data:')) {
-            // Already set in state via file reader
+            // Apply cropping/adjustments
+            try {
+                finalImage = await getCroppedImage(regForm.profilePic);
+            } catch (e) {
+                console.error("Crop failed", e);
+            }
         } else {
             // Fallback
             finalImage = `https://ui-avatars.com/api/?name=${regForm.name}&background=random`
@@ -313,12 +375,39 @@ export default function SearchPage() {
         }
     };
 
+
+
+    const handleFetchProfilePic = async () => {
+        try {
+            const res = await fetch('/api/profile/me'); // Or generic user endpoint
+            if (res.ok) {
+                const data = await res.json();
+                if (data.profilePic || data.image) {
+                    setRegForm(prev => ({ ...prev, profilePic: data.profilePic || data.image, imageSource: 'profile' }));
+                } else {
+                    // Fallback to session image if API has nothing
+                    if (session?.user?.image) {
+                        setRegForm(prev => ({ ...prev, profilePic: session.user.image!, imageSource: 'profile' }));
+                    }
+                }
+            }
+        } catch (e) {
+            // Fallback
+            if (session?.user?.image) {
+                setRegForm(prev => ({ ...prev, profilePic: session.user.image!, imageSource: 'profile' }));
+            }
+        }
+    };
+
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             const reader = new FileReader();
             reader.onloadend = () => {
                 setRegForm(prev => ({ ...prev, profilePic: reader.result as string, imageSource: 'upload' }));
+                // Reset adjustments
+                setImgScale(1);
+                setImgPos({ x: 0, y: 0 });
             };
             reader.readAsDataURL(file);
         }
@@ -771,7 +860,6 @@ export default function SearchPage() {
                     )}
                 </div>
 
-                {/* Content Area */}
                 {renderContent()}
 
                 {/* Registration Modal */}
@@ -871,7 +959,7 @@ export default function SearchPage() {
                                             <div className="grid grid-cols-2 gap-3 mb-3">
                                                 <button
                                                     type="button"
-                                                    onClick={() => setRegForm({ ...regForm, imageSource: 'profile' })}
+                                                    onClick={handleFetchProfilePic}
                                                     className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all ${regForm.imageSource === 'profile' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-black/50 border-white/10 text-gray-500 hover:bg-white/5'}`}
                                                 >
                                                     <Users className="w-6 h-6" />
@@ -886,25 +974,100 @@ export default function SearchPage() {
                                             </div>
 
                                             {/* Preview */}
-                                            <div className="flex items-center gap-4 p-3 bg-white/5 rounded-xl border border-white/5">
-                                                <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 border border-white/10 shrink-0">
-                                                    {regForm.imageSource === 'profile' && (session?.user?.image || (session?.user as any)?.profilePic) ? (
-                                                        <img src={session?.user?.image || (session?.user as any)?.profilePic} className="w-full h-full object-cover" alt="Profile" />
-                                                    ) : regForm.imageSource === 'upload' && regForm.profilePic ? (
-                                                        <img src={regForm.profilePic} className="w-full h-full object-cover" alt="Upload" />
-                                                    ) : (
-                                                        <div className="w-full h-full flex items-center justify-center text-gray-500 bg-[#222]">
-                                                            <Users className="w-6 h-6 opacity-50" />
+                                            <div className="flex flex-col gap-4 p-4 bg-white/5 rounded-xl border border-white/5">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gray-800 border-2 border-white/10 shrink-0 shadow-lg">
+                                                        {/* Visual helper for center */}
+                                                        <div className="absolute inset-0 border border-white/10 rounded-full z-10 pointer-events-none opacity-20"></div>
+
+                                                        {regForm.imageSource === 'profile' ? (
+                                                            <img
+                                                                src={regForm.profilePic || session?.user?.image || `https://ui-avatars.com/api/?name=${regForm.name}`}
+                                                                className="w-full h-full object-cover"
+                                                                alt="Profile"
+                                                            />
+                                                        ) : regForm.imageSource === 'upload' && regForm.profilePic ? (
+                                                            <div className="w-full h-full relative overflow-hidden bg-black flex items-center justify-center">
+                                                                <img
+                                                                    src={regForm.profilePic}
+                                                                    className="max-w-none origin-center transition-transform duration-75"
+                                                                    style={{
+                                                                        transform: `translate(${imgPos.x}px, ${imgPos.y}px) scale(${imgScale})`,
+                                                                        // Ensure image acts as a texture centered
+                                                                        width: '100%',
+                                                                        height: '100%',
+                                                                        objectFit: 'contain'
+                                                                    }}
+                                                                    alt="Upload"
+                                                                />
+                                                            </div>
+                                                        ) : (
+                                                            <div className="w-full h-full flex items-center justify-center text-gray-500 bg-[#222]">
+                                                                <Users className="w-8 h-8 opacity-50" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-xs text-gray-400 flex-1">
+                                                        {regForm.imageSource === 'profile'
+                                                            ? 'Using your main account photo.'
+                                                            : regForm.imageSource === 'upload'
+                                                                ? 'Adjust position and zoom below.'
+                                                                : 'No photo selected.'}
+                                                    </div>
+                                                </div>
+
+                                                {/* Controls for Upload */}
+                                                {regForm.imageSource === 'upload' && regForm.profilePic && (
+                                                    <div className="space-y-3 pt-2 border-t border-white/10">
+                                                        {/* ZOOM */}
+                                                        <div>
+                                                            <div className="flex justify-between text-xs text-gray-400 mb-1">
+                                                                <span>Zoom</span>
+                                                                <span>{Math.round(imgScale * 100)}%</span>
+                                                            </div>
+                                                            <input
+                                                                type="range"
+                                                                min="1" max="3" step="0.1"
+                                                                value={imgScale}
+                                                                onChange={e => setImgScale(parseFloat(e.target.value))}
+                                                                className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-blue-500 [&::-webkit-slider-thumb]:rounded-full"
+                                                            />
                                                         </div>
-                                                    )}
-                                                </div>
-                                                <div className="text-xs text-gray-400">
-                                                    {regForm.imageSource === 'profile'
-                                                        ? ((session?.user?.image || (session?.user as any)?.profilePic) ? 'Using your main account photo.' : 'No profile photo found in account.')
-                                                        : regForm.imageSource === 'upload'
-                                                            ? 'Using uploaded photo.'
-                                                            : 'No photo selected. Generating default avatar.'}
-                                                </div>
+
+                                                        {/* PAN X/Y */}
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div>
+                                                                <div className="flex justify-between text-xs text-gray-400 mb-1"><span>Pan X</span><span>{Math.round(imgPos.x)}px</span></div>
+                                                                <input
+                                                                    type="range"
+                                                                    min="-100" max="100"
+                                                                    value={imgPos.x}
+                                                                    onChange={e => setImgPos(prev => ({ ...prev, x: parseInt(e.target.value) }))}
+                                                                    className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-blue-500 [&::-webkit-slider-thumb]:rounded-full"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <div className="flex justify-between text-xs text-gray-400 mb-1"><span>Pan Y</span><span>{Math.round(imgPos.y)}px</span></div>
+                                                                <input
+                                                                    type="range"
+                                                                    min="-100" max="100"
+                                                                    value={imgPos.y}
+                                                                    onChange={e => setImgPos(prev => ({ ...prev, y: parseInt(e.target.value) }))}
+                                                                    className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-blue-500 [&::-webkit-slider-thumb]:rounded-full"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex justify-center pt-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => { setImgScale(1); setImgPos({ x: 0, y: 0 }); }}
+                                                                className="text-[10px] text-blue-400 hover:text-blue-300"
+                                                            >
+                                                                Reset Position
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 
@@ -1011,6 +1174,6 @@ export default function SearchPage() {
                     </div>
                 )}
             </main>
-        </div>
+        </div >
     );
 }
