@@ -34,6 +34,8 @@ export default function Profile() {
     const [editSkills, setEditSkills] = useState("");
     const [editExperience, setEditExperience] = useState("");
     const [editPhotoPos, setEditPhotoPos] = useState("center");
+    const [imgScale, setImgScale] = useState(1);
+    const [imgPos, setImgPos] = useState({ x: 0, y: 0 });
 
     // Form States - Socials
     const [socials, setSocials] = useState<{ [key: string]: string }>({
@@ -187,11 +189,80 @@ export default function Profile() {
         }
     };
 
+    const getCroppedImage = async (imageSrc: string): Promise<string> => {
+        return new Promise((resolve) => {
+            const image = new Image();
+            image.src = imageSrc;
+            image.crossOrigin = "anonymous";
+            image.onload = () => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(imageSrc);
+                    return;
+                }
+
+                // Set canvas size to standard profile circle size (e.g. 256x256)
+                const size = 256;
+                canvas.width = size;
+                canvas.height = size;
+
+                // Clear background
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, size, size);
+
+                const centerX = size / 2;
+                const centerY = size / 2;
+
+                // Calculate scaled dimensions based on aspect ratio
+                const aspect = image.width / image.height;
+                let drawWidth, drawHeight;
+
+                if (aspect > 1) {
+                    drawWidth = size;
+                    drawHeight = size / aspect;
+                } else {
+                    drawHeight = size;
+                    drawWidth = size * aspect;
+                }
+
+                // Apply transforms
+                // Canvas is 256px, Preview is ~96px. Scale translation to match.
+                // Note: In profile preview, size might vary, but assuming generic ratio for now or standardizing.
+                // Let's use standard logic: user adjusts visual ratio.
+                // If we assume preview is roughly size of canvas for logic, we use scaling.
+                // Ideally we match the preview size in the edit modal.
+                const ratio = size / 96; // Approximation if preview is small.
+                // However, in Profile Edit, we don't have a live preview of the crop yet.
+                // We should probably show a preview if Adjusted is selected.
+
+                ctx.translate(centerX + (imgPos.x * ratio), centerY + (imgPos.y * ratio));
+                ctx.scale(imgScale, imgScale);
+
+                // Draw image centered at origin
+                ctx.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+
+                resolve(canvas.toDataURL('image/jpeg', 0.9));
+            };
+            image.onerror = () => resolve(imageSrc);
+        });
+    };
+
     const handleUpdateProfile = async () => {
         // Construct social links array
         const socialLinks: SocialLink[] = Object.entries(socials)
             .filter(([_, url]) => url && url.length > 0)
             .map(([platform, url]) => ({ platform: platform as any, url }));
+
+        let finalProfilePic = userData?.profilePic;
+
+        if (editPhotoPos === 'custom' && userData?.profilePic) {
+            try {
+                finalProfilePic = await getCroppedImage(userData.profilePic);
+            } catch (e) {
+                console.error("Crop failed", e);
+            }
+        }
 
         const updates = {
             bio: editBio,
@@ -200,7 +271,8 @@ export default function Profile() {
             skills: editSkills.split(',').map(s => s.trim()).filter(Boolean),
             experience: editExperience,
             photoPosition: editPhotoPos,
-            socialLinks
+            socialLinks,
+            profilePic: finalProfilePic
         };
 
         try {
@@ -809,15 +881,69 @@ export default function Profile() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-bold text-gray-500 mb-1 uppercase">Photo Alignment</label>
-                                    <select
-                                        className="w-full bg-black border border-white/10 rounded-lg p-3 text-white text-sm focus:border-neon-blue outline-none"
-                                        value={editPhotoPos}
-                                        onChange={e => setEditPhotoPos(e.target.value)}
-                                    >
-                                        <option value="center">Center</option>
-                                        <option value="top">Top</option>
-                                        <option value="bottom">Bottom</option>
-                                    </select>
+                                    <div className="space-y-3">
+                                        <select
+                                            className="w-full bg-black border border-white/10 rounded-lg p-3 text-white text-sm focus:border-neon-blue outline-none"
+                                            value={editPhotoPos}
+                                            onChange={e => setEditPhotoPos(e.target.value)}
+                                        >
+                                            <option value="center">Center</option>
+                                            <option value="top">Top</option>
+                                            <option value="bottom">Bottom</option>
+                                            <option value="custom">Adjusted (Zoom/Pan)</option>
+                                        </select>
+
+                                        {editPhotoPos === 'custom' && (
+                                            <div className="bg-white/5 p-3 rounded-lg border border-white/10 space-y-3">
+                                                {/* Zoom */}
+                                                <div>
+                                                    <div className="flex justify-between text-xs text-gray-400 mb-1">
+                                                        <span>Zoom</span>
+                                                        <span>{Math.round(imgScale * 100)}%</span>
+                                                    </div>
+                                                    <input
+                                                        type="range" min="1" max="3" step="0.1"
+                                                        value={imgScale}
+                                                        onChange={e => setImgScale(parseFloat(e.target.value))}
+                                                        className="w-full accent-neon-blue h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+
+                                                {/* Pan X */}
+                                                <div>
+                                                    <div className="flex justify-between text-xs text-gray-400 mb-1">
+                                                        <span>Pan X</span>
+                                                        <span>{imgPos.x}px</span>
+                                                    </div>
+                                                    <input
+                                                        type="range" min="-100" max="100"
+                                                        value={imgPos.x}
+                                                        onChange={e => setImgPos({ ...imgPos, x: parseInt(e.target.value) })}
+                                                        className="w-full accent-neon-purple h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+
+                                                {/* Pan Y */}
+                                                <div>
+                                                    <div className="flex justify-between text-xs text-gray-400 mb-1">
+                                                        <span>Pan Y</span>
+                                                        <span>{imgPos.y}px</span>
+                                                    </div>
+                                                    <input
+                                                        type="range" min="-100" max="100"
+                                                        value={imgPos.y}
+                                                        onChange={e => setImgPos({ ...imgPos, y: parseInt(e.target.value) })}
+                                                        className="w-full accent-neon-purple h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+
+                                                {/* Mini Preview Hint */}
+                                                <p className="text-[10px] text-gray-500 italic text-center">
+                                                    *Changes apply on Save.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
