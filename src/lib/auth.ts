@@ -54,25 +54,37 @@ export const authOptions: NextAuthOptions = {
                     name: user.name,
                     email: user.email,
                     role: user.role,
+                    image: user.profilePic // Map profilePic to standard NextAuth image field
                 };
             },
         }),
     ],
     callbacks: {
-        async jwt({ token, account }) {
+        async jwt({ token, user, account }) {
             if (account) {
                 token.accessToken = account.access_token;
+            }
+            if (user) {
+                token.id = user.id;
+                token.role = (user as any).role;
+                token.picture = user.image; // Persist image to token
             }
             return token;
         },
         async session({ session, token }) {
             return {
                 ...session,
+                user: {
+                    ...session.user,
+                    id: token.id,
+                    role: token.role,
+                    image: token.picture // Ensure image is passed to client
+                },
                 accessToken: token.accessToken,
             };
         },
     },
     pages: {
-        signIn: "/auth/signin",
+        signIn: "/CreatorSecure/auth/signin",
     },
 };

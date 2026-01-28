@@ -1,0 +1,291 @@
+[
+  {
+    "id": "dummy_1",
+    "userId": "dummy_user_1",
+    "name": "Sarah Chen",
+    "role": "Senior React Developer",
+    "skills": [
+      "React",
+      "Node.js",
+      "Next.js",
+      "TypeScript"
+    ],
+    "rating": 4.9,
+    "hourlyRate": "$85/hr",
+    "image": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+    "type": "freelancer",
+    "verified": true,
+    "bio": "Full-stack developer with 6 years of experience building scalable web applications. Passionate about clean code and user experience.",
+    "createdAt": "2023-10-24T10:00:00Z"
+  },
+  {
+    "id": "dummy_2",
+    "userId": "dummy_user_2",
+    "name": "TechFlow Solutions",
+    "role": "Enterprise Client",
+    "skills": [
+      "FinTech",
+      "HealthTech",
+      "SaaS"
+    ],
+    "rating": 4.8,
+    "image": "https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=150",
+    "type": "client",
+    "verified": true,
+    "bio": "Leading provider of enterprise software solutions for the financial and healthcare sectors. Always looking for top talent.",
+    "createdAt": "2023-10-23T09:30:00Z"
+  },
+  {
+    "id": "dummy_3",
+    "userId": "dummy_user_3",
+    "name": "UniCode Agency",
+    "role": "Student Dev Agency",
+    "skills": [
+      "Web Design",
+      "Frontend",
+      "Mobile Apps"
+    ],
+    "rating": 4.5,
+    "hourlyRate": "$25/hr",
+    "image": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=150",
+    "type": "student_agency",
+    "verified": false,
+    "bio": "A collective of talented CS students delivering high-quality web and mobile solutions at competitive rates.",
+    "createdAt": "2023-10-20T14:15:00Z"
+  },
+  {
+    "id": "dummy_4",
+    "userId": "dummy_user_4",
+    "name": "CyberSystems Inc",
+    "role": "Industrial Agency",
+    "skills": [
+      "Cybersecurity",
+      "Cloud Architecture",
+      "DevSecOps"
+    ],
+    "rating": 5,
+    "hourlyRate": "$150/hr",
+    "image": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=150",
+    "type": "industrial_agency",
+    "verified": true,
+    "bio": "Global cybersecurity firm specializing in threat detection, cloud infrastructure security, and compliance auditing.",
+    "createdAt": "2023-10-18T11:45:00Z"
+  },
+  {
+    "id": "dummy_5",
+    "userId": "dummy_user_5",
+    "name": "Alex Rivera",
+    "role": "Full Stack Freelancer",
+    "skills": [
+      "Python",
+      "Django",
+      "Vue.js",
+      "AWS"
+    ],
+    "rating": 4.7,
+    "hourlyRate": "$60/hr",
+    "image": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
+    "type": "freelancer",
+    "verified": true,
+    "bio": "Python expert specializing in backend development and cloud infrastructure. I build robust APIs and scalable systems.",
+    "createdAt": "2023-10-25T16:20:00Z"
+  },
+  {
+    "id": "dummy_6",
+    "userId": "dummy_user_6",
+    "name": "NextGen Startups",
+    "role": "Startup Incubator",
+    "skills": [
+      "SaaS",
+      "MVP Development",
+      "Growth Hacking"
+    ],
+    "rating": 4.6,
+    "image": "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=150",
+    "type": "client",
+    "verified": true,
+    "bio": "We help early-stage startups build their MVPs and scale. Looking for versatile developers and designers.",
+    "createdAt": "2023-10-22T08:00:00Z"
+  },
+  {
+    "id": "dummy_7",
+    "userId": "dummy_user_7",
+    "name": "CampusCoders",
+    "role": "Student Collective",
+    "skills": [
+      "Flutter",
+      "Firebase",
+      "UI/UX"
+    ],
+    "rating": 4.2,
+    "hourlyRate": "$20/hr",
+    "image": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=150",
+    "type": "student_agency",
+    "verified": false,
+    "bio": "Passionate students building beautiful cross-platform mobile applications. Great for prototypes and small business apps.",
+    "createdAt": "2023-10-26T13:30:00Z"
+  },
+  {
+    "id": "dummy_8",
+    "userId": "dummy_user_8",
+    "name": "Emily Zhang",
+    "role": "UI/UX Designer",
+    "skills": [
+      "Figma",
+      "Adobe XD",
+      "Prototyping"
+    ],
+    "rating": 4.9,
+    "hourlyRate": "$75/hr",
+    "image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+    "type": "freelancer",
+    "verified": true,
+    "bio": "Award-winning designer creating intuitive and visually stunning user interfaces. Let's make your product shine.",
+    "createdAt": "2023-10-27T09:15:00Z"
+  },
+  {
+    "id": "dummy_9",
+    "userId": "dummy_user_9",
+    "name": "Quantum Industries",
+    "role": "Industrial Manufacturer",
+    "skills": [
+      "IoT",
+      "Embedded Systems",
+      "Automation"
+    ],
+    "rating": 4.4,
+    "image": "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=150",
+    "type": "client",
+    "verified": true,
+    "bio": "Industrial automation leaders looking for embedded systems engineers and IoT specialists.",
+    "createdAt": "2023-10-15T10:00:00Z"
+  },
+  {
+    "id": "dummy_10",
+    "userId": "dummy_user_10",
+    "name": "Creative Minds Studio",
+    "role": "Creative Agency",
+    "skills": [
+      "Branding",
+      "Motion Graphics",
+      "Web Webflow"
+    ],
+    "rating": 4.8,
+    "hourlyRate": "$120/hr",
+    "image": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=150",
+    "type": "industrial_agency",
+    "verified": true,
+    "bio": "Full-service creative agency delivering premium branding and digital experiences for global brands.",
+    "createdAt": "2023-10-19T11:20:00Z"
+  },
+  {
+    "id": "dummy_11",
+    "userId": "dummy_user_11",
+    "name": "David O'Connor",
+    "role": "DevOps Engineer",
+    "skills": [
+      "Kubernetes",
+      "Docker",
+      "AWS",
+      "CI/CD"
+    ],
+    "rating": 4.9,
+    "hourlyRate": "$95/hr",
+    "image": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
+    "type": "freelancer",
+    "verified": true,
+    "bio": "Senior DevOps engineer helping companies streamline their deployment pipelines and optimize cloud costs.",
+    "createdAt": "2023-10-28T14:45:00Z"
+  },
+  {
+    "id": "dummy_12",
+    "userId": "dummy_user_12",
+    "name": "Innovate AI",
+    "role": "AI Research Lab",
+    "skills": [
+      "Machine Learning",
+      "NLP",
+      "Computer Vision"
+    ],
+    "rating": 4.7,
+    "hourlyRate": "$180/hr",
+    "image": "https://images.unsplash.com/photo-1531297461137-d632a49ef586?w=150",
+    "type": "industrial_agency",
+    "verified": true,
+    "bio": "Cutting-edge AI research and development firm implementing custom ML solutions for enterprise problems.",
+    "createdAt": "2023-10-17T15:10:00Z"
+  },
+  {
+    "id": "dummy_13",
+    "userId": "dummy_user_13",
+    "name": "GreenLeaf Foundation",
+    "role": "Non-Profit Organization",
+    "skills": [
+      "Environment",
+      "Sustainbility",
+      "Outreach"
+    ],
+    "rating": 4.3,
+    "image": "https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=150",
+    "type": "client",
+    "verified": true,
+    "bio": "Environmental non-profit seeking developers to build awareness platforms and tracking tools.",
+    "createdAt": "2023-10-21T12:00:00Z"
+  },
+  {
+    "id": "dummy_14",
+    "userId": "dummy_user_14",
+    "name": "HackClub University",
+    "role": "Student Coding Club",
+    "skills": [
+      "Hackathons",
+      "Education",
+      "Mentorship"
+    ],
+    "rating": 4.6,
+    "hourlyRate": "$0/hr",
+    "image": "https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=150",
+    "type": "student_agency",
+    "verified": false,
+    "bio": "University coding club offering pro-bono work for non-profits and community organizations to build portfolios.",
+    "createdAt": "2023-10-16T17:00:00Z"
+  },
+  {
+    "id": "dummy_15",
+    "userId": "dummy_user_15",
+    "name": "Priya Patel",
+    "role": "Mobile Developer",
+    "skills": [
+      "Swift",
+      "iOS",
+      "Kotlin",
+      "Android"
+    ],
+    "rating": 4.8,
+    "hourlyRate": "$70/hr",
+    "image": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150",
+    "type": "freelancer",
+    "verified": true,
+    "bio": "Native mobile development expert crafting buttery smooth 60fps experiences for iOS and Android.",
+    "createdAt": "2023-10-29T08:30:00Z"
+  },
+  {
+    "id": "1769614735324",
+    "userId": "4bed319d-54c1-4588-8faa-9983ae176082",
+    "name": "vidyadhar",
+    "role": "client",
+    "skills": [
+      "Full Stack developer",
+      "Vibe coder",
+      "founder",
+      "Prompt Engineer"
+    ],
+    "rating": 5,
+    "hourlyRate": "$51/hr",
+    "image": "https://ui-avatars.com/api/?name=vidyadhar&background=random",
+    "type": "freelancer",
+    "verified": true,
+    "bio": "",
+    "createdAt": "2026-01-28T15:38:55.324Z"
+  }
+]

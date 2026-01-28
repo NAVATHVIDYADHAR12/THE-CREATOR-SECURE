@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import GlobalNavbar from '@/app/CreatorSecure/_components/GlobalNavbar';
-import { Search, Video, Users, MessageSquare, Download, Mic, Shield, Building2, GraduationCap, Briefcase, History, UserPlus, FileVideo, FileText, CheckCircle, Plus, X, DollarSign, Play, Trash2, RotateCcw, Trash } from 'lucide-react';
+import { Search, Video, Users, MessageSquare, Download, Mic, Shield, Building2, GraduationCap, Briefcase, History, UserPlus, FileVideo, FileText, CheckCircle, Plus, X, DollarSign, Play, Trash2, RotateCcw, Trash, Edit3, Camera, Image as ImageIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getAllRecordings, deleteRecording, getTrashRecordings, restoreFromTrash, permanentlyDelete, emptyTrash, ZoomRecording } from '@/app/CreatorSecure/zoom/_utils/recordingsDB';
 
@@ -11,6 +13,7 @@ type TabType = 'client' | 'freelancer' | 'student_agency' | 'industrial_agency' 
 
 interface Profile {
     id: string;
+    userId: string; // To check ownership
     name: string;
     role: string;
     skills: string[];
@@ -19,6 +22,7 @@ interface Profile {
     image: string;
     type: Exclude<TabType, 'join' | 'history'>;
     verified: boolean;
+    bio?: string;
 }
 
 interface HistoryItem {
@@ -30,83 +34,7 @@ interface HistoryItem {
     size?: string;
 }
 
-const INITIAL_PROFILES: Profile[] = [
-    {
-        id: '1',
-        name: 'Sarah Chen',
-        role: 'Senior React Developer',
-        skills: ['React', 'Node.js', 'Next.js'],
-        rating: 4.9,
-        hourlyRate: '$85/hr',
-        image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
-        type: 'freelancer',
-        verified: true
-    },
-    {
-        id: '2',
-        name: 'TechFlow Solutions',
-        role: 'Enterprise Client',
-        skills: ['FinTech', 'HealthTech'],
-        rating: 4.8,
-        image: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=150',
-        type: 'client',
-        verified: true
-    },
-    {
-        id: '3',
-        name: 'UniCode Agency',
-        role: 'Student Dev Agency',
-        skills: ['Web Design', 'Frontend'],
-        rating: 4.5,
-        hourlyRate: '$25/hr',
-        image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=150',
-        type: 'student_agency',
-        verified: false
-    },
-    {
-        id: '4',
-        name: 'CyberSystems Inc',
-        role: 'Industrial Agency',
-        skills: ['Cybersecurity', 'Cloud'],
-        rating: 5.0,
-        hourlyRate: '$150/hr',
-        image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=150',
-        type: 'industrial_agency',
-        verified: true
-    },
-    {
-        id: '5',
-        name: 'Alex Rivera',
-        role: 'Full Stack Freelancer',
-        skills: ['Python', 'Django', 'Vue'],
-        rating: 4.7,
-        hourlyRate: '$60/hr',
-        image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
-        type: 'freelancer',
-        verified: true
-    },
-    {
-        id: '6',
-        name: 'NextGen Startups',
-        role: 'Startup Incubator',
-        skills: ['SaaS', 'MVP'],
-        rating: 4.6,
-        image: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=150',
-        type: 'client',
-        verified: true
-    },
-    {
-        id: '7',
-        name: 'CampusCoders',
-        role: 'Student Collective',
-        skills: ['Mobile Apps', 'Flutter'],
-        rating: 4.2,
-        hourlyRate: '$20/hr',
-        image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=150',
-        type: 'student_agency',
-        verified: false
-    }
-];
+
 
 const MOCK_HISTORY: HistoryItem[] = [
     { id: '1', type: 'video', partner: 'Sarah Chen', date: 'Oct 24, 2023', duration: '45 min', size: '240 MB' },
@@ -116,9 +44,11 @@ const MOCK_HISTORY: HistoryItem[] = [
 ];
 
 export default function SearchPage() {
+    const { data: session } = useSession();
+    const router = useRouter();
     const [activeTab, setActiveTab] = useState<TabType>('client');
     const [searchQuery, setSearchQuery] = useState('');
-    const [profiles, setProfiles] = useState<Profile[]>(INITIAL_PROFILES);
+    const [profiles, setProfiles] = useState<Profile[]>([]);
     const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 
     // Modal States
@@ -130,6 +60,16 @@ export default function SearchPage() {
     const [trashRecordings, setTrashRecordings] = useState<ZoomRecording[]>([]);
     const [playingVideo, setPlayingVideo] = useState<string | null>(null);
     const [historyView, setHistoryView] = useState<'recordings' | 'trash'>('recordings');
+
+    // Fetch Profiles
+    useEffect(() => {
+        fetch('/api/search')
+            .then(res => res.json())
+            .then(data => {
+                if (Array.isArray(data)) setProfiles(data);
+            })
+            .catch(err => console.error("Failed to load profiles", err));
+    }, []);
 
     // Fetch Zoom recordings and trash from IndexedDB
     useEffect(() => {
@@ -211,13 +151,37 @@ export default function SearchPage() {
     };
 
     // Registration Form State
+    const [isEditing, setIsEditing] = useState(false);
+    const [editId, setEditId] = useState<string | null>(null);
     const [regForm, setRegForm] = useState({
         name: '',
         role: '',
         skills: '',
         hourlyRate: '',
-        type: 'freelancer' as Profile['type']
+        type: 'freelancer' as Profile['type'],
+        bio: '',
+        profilePic: '',
+        teamName: '',
+        imageSource: 'profile' as 'profile' | 'upload' | 'custom'
     });
+
+    // Auto-fill form from session
+    useEffect(() => {
+        if (isRegistrationOpen && session?.user) {
+            // @ts-ignore
+            const u = session.user;
+            setRegForm(prev => ({
+                ...prev,
+                name: u.name || '',
+                // @ts-ignore
+                profilePic: u.profilePic || u.image || '',
+                // @ts-ignore
+                bio: u.bio || '',
+                // @ts-ignore
+                role: u.role || ''
+            }));
+        }
+    }, [isRegistrationOpen, session]);
 
     const filteredProfiles = activeTab !== 'join' && activeTab !== 'history'
         ? profiles.filter(p =>
@@ -228,33 +192,136 @@ export default function SearchPage() {
         : [];
 
     // Handlers
-    const handleRegister = (e: React.FormEvent) => {
+    const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        const newProfile: Profile = {
-            id: Date.now().toString(),
+
+        // Determine Image URL
+        let finalImage = regForm.profilePic;
+        if (regForm.imageSource === 'profile' && session?.user?.image) {
+            finalImage = session.user.image;
+        } else if (regForm.imageSource === 'upload' && regForm.profilePic.startsWith('data:')) {
+            // Already set in state via file reader
+        } else {
+            // Fallback
+            finalImage = `https://ui-avatars.com/api/?name=${regForm.name}&background=random`
+        }
+
+        const payload = {
             name: regForm.name,
             role: regForm.role,
             skills: regForm.skills.split(',').map(s => s.trim()),
-            rating: 5.0, // New users start with 5.0 placeholder
             hourlyRate: regForm.hourlyRate ? `$${regForm.hourlyRate}/hr` : undefined,
-            image: `https://ui-avatars.com/api/?name=${regForm.name}&background=random`,
+            image: finalImage,
             type: regForm.type,
-            verified: true // Auto-verified for this demo
+            bio: regForm.bio,
+            verified: true // Auto-verify for demo
         };
 
-        setProfiles([newProfile, ...profiles]);
-        setIsRegistrationOpen(false);
-        setActiveTab(regForm.type); // Switch to the category they joined
-        alert(`Successfully registered as ${regForm.type.replace('_', ' ')}!`);
+        try {
+            if (isEditing && editId) {
+                // UPDATE
+                const res = await fetch('/api/search', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: editId, ...payload })
+                });
+                if (res.ok) {
+                    const updated = await res.json();
+                    setProfiles(prev => prev.map(p => p.id === editId ? updated : p));
+                    alert("Profile Updated Successfully!");
+                }
+            } else {
+                // CREATE (JOIN)
+                const res = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
 
-        // Reset form
+                if (res.ok) {
+                    const newProfile = await res.json();
+                    setProfiles([newProfile, ...profiles]);
+
+                    // Also create team if agency
+                    if (regForm.type.includes('agency')) {
+                        await fetch('/api/teams/create', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name: regForm.name,
+                                role: regForm.role,
+                                category: regForm.type,
+                                description: regForm.bio,
+                                skills: regForm.skills.split(','),
+                                leaderId: (session?.user as any).id,
+                                leaderName: session?.user?.name
+                            })
+                        });
+                    }
+
+                    setActiveTab(regForm.type);
+                    alert(`Successfully joined as ${regForm.type.replace('_', ' ')}!`);
+                }
+            }
+        } catch (e) {
+            console.error(e);
+            alert("Operation failed");
+        }
+
+        setIsRegistrationOpen(false);
+        setIsEditing(false);
+        setEditId(null);
+        resetForm();
+    };
+
+    const resetForm = () => {
         setRegForm({
-            name: '',
-            role: '',
-            skills: '',
-            hourlyRate: '',
-            type: 'freelancer'
+            name: '', role: '', skills: '', hourlyRate: '', type: 'freelancer', bio: '', profilePic: '', teamName: '', imageSource: 'profile'
         });
+    }
+
+    const handleEditProfile = (profile: Profile) => {
+        setRegForm({
+            name: profile.name,
+            role: profile.role,
+            skills: profile.skills.join(', '),
+            hourlyRate: profile.hourlyRate?.replace('$/hr', '').replace('$', '') || '',
+            type: profile.type,
+            bio: profile.bio || '',
+            profilePic: profile.image,
+            teamName: '',
+            imageSource: 'custom' // Keep existing image as default
+        });
+        setEditId(profile.id);
+        setIsEditing(true);
+        setIsRegistrationOpen(true);
+    };
+
+    const handleDeleteProfile = async (id: string) => {
+        if (!confirm("Are you sure you want to unjoin/delete this profile? This cannot be undone.")) return;
+        try {
+            const res = await fetch('/api/search', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            if (res.ok) {
+                setProfiles(prev => prev.filter(p => p.id !== id));
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setRegForm(prev => ({ ...prev, profilePic: reader.result as string, imageSource: 'upload' }));
+            };
+            reader.readAsDataURL(file);
+        }
     };
 
     const handleExportChat = (partnerName?: string) => {
@@ -558,7 +625,8 @@ export default function SearchPage() {
                                     <img
                                         src={profile.image}
                                         alt={profile.name}
-                                        className="w-16 h-16 rounded-xl object-cover border-2 border-white/10"
+                                        className="w-16 h-16 rounded-xl object-cover border-2 border-white/10 cursor-pointer hover:border-blue-500 transition-colors"
+                                        onClick={() => router.push(`/CreatorSecure/profile?id=${profile.id}`)}
                                     />
                                     {profile.verified && (
                                         <div className="bg-green-500/10 text-green-400 p-1.5 rounded-lg border border-green-500/20" title="Verified Secure">
@@ -604,6 +672,26 @@ export default function SearchPage() {
                                         <span className="text-[10px]">Team</span>
                                     </button>
                                 </div>
+
+                                {/* Edit/Delete Controls for Owner */}
+                                {(session?.user as any)?.id === profile.userId && (
+                                    <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 p-1 rounded-lg backdrop-blur-sm">
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); handleEditProfile(profile); }}
+                                            className="p-1.5 text-blue-400 hover:bg-blue-600/20 rounded-md transition-colors"
+                                            title="Edit Profile"
+                                        >
+                                            <Edit3 className="w-4 h-4" />
+                                        </button>
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); handleDeleteProfile(profile.id); }}
+                                            className="p-1.5 text-red-400 hover:bg-red-600/20 rounded-md transition-colors"
+                                            title="Unjoin / Delete"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </motion.div>
                     ))
@@ -694,91 +782,140 @@ export default function SearchPage() {
                                 initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
-                                className="bg-[#111] w-full max-w-lg rounded-3xl border border-white/10 overflow-hidden shadow-2xl relative"
+                                className="bg-[#111] w-full max-w-lg rounded-3xl border border-white/10 shadow-2xl relative flex flex-col max-h-[90vh]"
                             >
-                                <div className="p-6 border-b border-white/10 flex justify-between items-center bg-[#151515]">
+                                <div className="p-6 border-b border-white/10 flex justify-between items-center bg-[#151515] shrink-0 sticky top-0 z-10">
                                     <h2 className="text-xl font-bold flex items-center gap-2">
                                         <Users className="w-5 h-5 text-blue-500" />
-                                        Join the Network
+                                        {isEditing ? 'Edit Profile' : 'Join the Network'}
                                     </h2>
-                                    <button onClick={() => setIsRegistrationOpen(false)} className="text-gray-400 hover:text-white transition-colors">
+                                    <button
+                                        onClick={() => setIsRegistrationOpen(false)}
+                                        className="p-2 bg-white/5 hover:bg-red-500/20 text-gray-400 hover:text-red-500 rounded-full transition-all"
+                                        title="Close"
+                                    >
                                         <X className="w-5 h-5" />
                                     </button>
                                 </div>
-                                <form onSubmit={handleRegister} className="p-6 space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-400 mb-1">Company / Profile Name</label>
-                                        <input
-                                            required
-                                            type="text"
-                                            value={regForm.name}
-                                            onChange={e => setRegForm({ ...regForm, name: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
-                                            placeholder="e.g. Design Studio Inc."
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-400 mb-1">Registration Type</label>
-                                        <select
-                                            value={regForm.type}
-                                            onChange={e => setRegForm({ ...regForm, type: e.target.value as Profile['type'] })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white appearance-none"
-                                        >
-                                            <option value="client">Client (Hiring)</option>
-                                            <option value="freelancer">Freelancer (Working)</option>
-                                            <option value="student_agency">Student Agency</option>
-                                            <option value="industrial_agency">Industrial Agency</option>
-                                        </select>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-400 mb-1">Professional Role / Title</label>
-                                        <input
-                                            required
-                                            type="text"
-                                            value={regForm.role}
-                                            onChange={e => setRegForm({ ...regForm, role: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
-                                            placeholder="e.g. Senior Product Designer"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-400 mb-1">Key Skills (Comma separated)</label>
-                                        <input
-                                            required
-                                            type="text"
-                                            value={regForm.skills}
-                                            onChange={e => setRegForm({ ...regForm, skills: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
-                                            placeholder="e.g. UI/UX, Figma, React"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-400 mb-1">Hourly Rate (Optional)</label>
-                                        <div className="relative">
-                                            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                                                <DollarSign className="w-4 h-4" />
-                                            </div>
+                                <div className="overflow-y-auto p-6 custom-scrollbar">
+                                    <form onSubmit={handleRegister} className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-400 mb-1">Company / Profile Name</label>
                                             <input
-                                                type="number"
-                                                value={regForm.hourlyRate}
-                                                onChange={e => setRegForm({ ...regForm, hourlyRate: e.target.value })}
-                                                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
-                                                placeholder="e.g. 50"
+                                                required
+                                                type="text"
+                                                value={regForm.name}
+                                                onChange={e => setRegForm({ ...regForm, name: e.target.value })}
+                                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                                placeholder="e.g. Design Studio Inc."
                                             />
                                         </div>
-                                    </div>
 
-                                    <button
-                                        type="submit"
-                                        className="w-full py-4 mt-2 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-600/25 transition-all text-white"
-                                    >
-                                        Register Now
-                                    </button>
-                                </form>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-400 mb-1">Registration Type</label>
+                                            <select
+                                                value={regForm.type}
+                                                onChange={e => setRegForm({ ...regForm, type: e.target.value as Profile['type'] })}
+                                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white appearance-none"
+                                            >
+                                                <option value="client">Client (Hiring)</option>
+                                                <option value="freelancer">Freelancer (Working)</option>
+                                                <option value="student_agency">Student Agency</option>
+                                                <option value="industrial_agency">Industrial Agency</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-400 mb-1">Professional Role / Title</label>
+                                            <input
+                                                required
+                                                type="text"
+                                                value={regForm.role}
+                                                onChange={e => setRegForm({ ...regForm, role: e.target.value })}
+                                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                                placeholder="e.g. Senior Product Designer"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-400 mb-1">Key Skills (Comma separated)</label>
+                                            <input
+                                                required
+                                                type="text"
+                                                value={regForm.skills}
+                                                onChange={e => setRegForm({ ...regForm, skills: e.target.value })}
+                                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                                placeholder="e.g. UI/UX, Figma, React"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-400 mb-1">Hourly Rate (Optional)</label>
+                                            <div className="relative">
+                                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                                                    <DollarSign className="w-4 h-4" />
+                                                </div>
+                                                <input
+                                                    type="number"
+                                                    value={regForm.hourlyRate}
+                                                    onChange={e => setRegForm({ ...regForm, hourlyRate: e.target.value })}
+                                                    className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-blue-500/50 transition-all text-white"
+                                                    placeholder="e.g. 50"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Image Selection */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-400 mb-2">Profile Picture</label>
+                                            <div className="grid grid-cols-2 gap-3 mb-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setRegForm({ ...regForm, imageSource: 'profile' })}
+                                                    className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all ${regForm.imageSource === 'profile' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-black/50 border-white/10 text-gray-500 hover:bg-white/5'}`}
+                                                >
+                                                    <Users className="w-6 h-6" />
+                                                    <span className="text-xs font-bold">Import from Profile</span>
+                                                </button>
+
+                                                <label className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer ${regForm.imageSource === 'upload' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-black/50 border-white/10 text-gray-500 hover:bg-white/5'}`}>
+                                                    <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+                                                    <Camera className="w-6 h-6" />
+                                                    <span className="text-xs font-bold">Upload Custom</span>
+                                                </label>
+                                            </div>
+
+                                            {/* Preview */}
+                                            <div className="flex items-center gap-4 p-3 bg-white/5 rounded-xl border border-white/5">
+                                                <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-800 border border-white/10 shrink-0">
+                                                    {regForm.imageSource === 'profile' && (session?.user?.image || (session?.user as any)?.profilePic) ? (
+                                                        <img src={session?.user?.image || (session?.user as any)?.profilePic} className="w-full h-full object-cover" alt="Profile" />
+                                                    ) : regForm.imageSource === 'upload' && regForm.profilePic ? (
+                                                        <img src={regForm.profilePic} className="w-full h-full object-cover" alt="Upload" />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center text-gray-500 bg-[#222]">
+                                                            <Users className="w-6 h-6 opacity-50" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="text-xs text-gray-400">
+                                                    {regForm.imageSource === 'profile'
+                                                        ? ((session?.user?.image || (session?.user as any)?.profilePic) ? 'Using your main account photo.' : 'No profile photo found in account.')
+                                                        : regForm.imageSource === 'upload'
+                                                            ? 'Using uploaded photo.'
+                                                            : 'No photo selected. Generating default avatar.'}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            className="w-full py-4 mt-2 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-600/25 transition-all text-white"
+                                        >
+                                            {isEditing ? 'Save Changes' : 'Complete Registration'}
+                                        </button>
+                                    </form>
+                                </div>
                             </motion.div>
                         </div>
                     )}

@@ -11,25 +11,10 @@
       "static/css/app/layout.css",
       "static/chunks/app/layout.js"
     ],
-    "/meetup-marketplace/page": [
+    "/events/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/meetup-marketplace/page.js"
-    ],
-    "/meetup-marketplace/startup/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/meetup-marketplace/startup/page.js"
-    ],
-    "/meetup-marketplace/student/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/meetup-marketplace/student/page.js"
-    ],
-    "/connect/agency/[id]/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/connect/agency/[id]/page.js"
+      "static/chunks/app/events/page.js"
     ],
     "/CreatorSecure/page": [
       "static/chunks/webpack.js",
@@ -41,30 +26,45 @@
       "static/chunks/main-app.js",
       "static/chunks/app/CreatorSecure/client/page.js"
     ],
-    "/admin/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/admin/page.js"
-    ],
-    "/events/find-team/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/events/find-team/page.js"
-    ],
     "/CreatorSecure/search/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/CreatorSecure/search/page.js"
     ],
-    "/CreatorSecure/zoom/page": [
+    "/CreatorSecure/auth/signup/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/CreatorSecure/zoom/page.js"
+      "static/chunks/app/CreatorSecure/auth/signup/page.js"
     ],
-    "/CreatorSecure/zoom/[roomId]/page": [
+    "/CreatorSecure/auth/signin/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/CreatorSecure/zoom/[roomId]/page.js"
+      "static/chunks/app/CreatorSecure/auth/signin/page.js"
+    ],
+    "/CreatorSecure/profile/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/profile/page.js"
+    ],
+    "/CreatorSecure/connect/client/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/connect/client/page.js"
+    ],
+    "/CreatorSecure/admin/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/admin/page.js"
+    ],
+    "/CreatorSecure/connect/creator/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/CreatorSecure/connect/creator/page.js"
+    ],
+    "/_not-found/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/_not-found/page.js"
     ]
   }
 }

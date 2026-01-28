@@ -14,6 +14,7 @@ const config: Config = {
                     purple: "#bc13fe",
                     cyan: "#0afff0",
                     dark: "#0a0a0a",
+                    green: "#22c55e",
                 },
             },
             backgroundImage: {

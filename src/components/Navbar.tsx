@@ -26,7 +26,7 @@ export default function Navbar() {
                 <button onClick={() => setIsServicesOpen(true)} className="hover:text-neon-cyan transition-colors flex items-center gap-1">
                     <Plane size={16} /> Travel
                 </button>
-                <Link href="/profile" className="hover:text-neon-cyan transition-colors text-neon-purple font-bold">Profile</Link>
+                <Link href="/CreatorSecure/profile" className="hover:text-neon-cyan transition-colors text-neon-purple font-bold">Profile</Link>
             </div>
 
             <div className="flex items-center gap-4">
@@ -36,12 +36,12 @@ export default function Navbar() {
                 </Link>
 
                 <div className="hidden md:flex gap-4">
-                    <Link href="/auth/signin">
+                    <Link href="/CreatorSecure/auth/signin">
                         <button className="px-4 py-2 text-sm font-medium text-white hover:text-neon-cyan transition-colors">
                             Login
                         </button>
                     </Link>
-                    <Link href="/auth/signup">
+                    <Link href="/CreatorSecure/auth/signup">
                         <button className="px-4 py-2 text-sm font-medium bg-white/10 rounded-md hover:bg-white/20 transition-colors border border-white/10">
                             Sign Up
                         </button>
@@ -71,7 +71,7 @@ export default function Navbar() {
                                 </div>
 
                                 <Link
-                                    href="/admin"
+                                    href="/CreatorSecure/admin"
                                     onClick={() => setIsMenuOpen(false)}
                                     className="px-4 py-2 text-sm text-gray-300 hover:text-neon-purple hover:bg-white/5 rounded-lg flex items-center gap-2 group"
                                 >
@@ -80,7 +80,7 @@ export default function Navbar() {
                                 </Link>
 
                                 <Link
-                                    href="/profile"
+                                    href="/CreatorSecure/profile"
                                     onClick={() => setIsMenuOpen(false)}
                                     className="px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2"
                                 >

@@ -1,7 +1,10 @@
 {
-  "/CreatorSecure/client/page": "app/CreatorSecure/client/page.js",
-  "/CreatorSecure/page": "app/CreatorSecure/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/CreatorSecure/auth/signin/page": "app/CreatorSecure/auth/signin/page.js",
+  "/CreatorSecure/profile/page": "app/CreatorSecure/profile/page.js",
+  "/CreatorSecure/connect/creator/page": "app/CreatorSecure/connect/creator/page.js",
+  "/events/page": "app/events/page.js",
   "/CreatorSecure/search/page": "app/CreatorSecure/search/page.js",
-  "/CreatorSecure/zoom/page": "app/CreatorSecure/zoom/page.js",
-  "/CreatorSecure/zoom/[roomId]/page": "app/CreatorSecure/zoom/[roomId]/page.js"
+  "/api/search/route": "app/api/search/route.js",
+  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js"
 }

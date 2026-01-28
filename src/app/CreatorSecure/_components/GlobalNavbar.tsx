@@ -82,13 +82,13 @@ const GlobalNavbar = () => {
                 {/* Center: Role Switcher */}
                 <div className="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/5">
                     <Link
-                        href="/CreatorSecure/client"
+                        href="/CreatorSecure/connect/client"
                         className="px-3 py-1.5 rounded-md text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
                     >
                         As Client
                     </Link>
                     <Link
-                        href="/CreatorSecure"
+                        href="/CreatorSecure/connect/creator"
                         className="px-3 py-1.5 rounded-md text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all"
                     >
                         As Developer/Creator
@@ -97,15 +97,15 @@ const GlobalNavbar = () => {
 
                 {/* Right: User Actions */}
                 <div className="flex items-center gap-4 text-sm font-medium text-gray-400">
-                    <Link href="#" className="flex items-center gap-2 hover:text-white transition-colors">
+                    <Link href="/CreatorSecure/profile" className="flex items-center gap-2 hover:text-white transition-colors">
                         <User className="w-4 h-4" />
                         <span className="hidden sm:inline">Profile</span>
                     </Link>
-                    <Link href="#" className="flex items-center gap-2 hover:text-white transition-colors">
+                    <Link href="/CreatorSecure/auth/signin" className="flex items-center gap-2 hover:text-white transition-colors">
                         <LogIn className="w-4 h-4" />
                         <span className="hidden sm:inline">Login/Sign-In</span>
                     </Link>
-                    <Link href="#" className="flex items-center gap-2 px-3 py-1.5 bg-blue-600/10 text-blue-400 border border-blue-600/20 rounded-lg hover:bg-blue-600/20 transition-all">
+                    <Link href="/CreatorSecure/admin" className="flex items-center gap-2 px-3 py-1.5 bg-blue-600/10 text-blue-400 border border-blue-600/20 rounded-lg hover:bg-blue-600/20 transition-all">
                         <LayoutDashboard className="w-4 h-4" />
                         <span className="hidden sm:inline">Admin Panel</span>
                     </Link>
